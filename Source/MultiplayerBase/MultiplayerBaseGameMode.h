@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "Rules/BoostRules.h"
 #include "Rules/MatchSettings.h"
 #include "Rules/RoundRules.h"
 
@@ -34,7 +35,7 @@ public:
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 
 	/** Places one pickup on a free spot and listens for who touches it. Null when no spot is free. */
-	AMultiplayerBasePickup* SpawnPickup();
+	AMultiplayerBasePickup* SpawnPickup(EBoost Boost = EBoost::None);
 
 	/** Moves the round on and tells every player where it stands. */
 	void AdvanceRound(float DeltaSeconds, int32 Players);

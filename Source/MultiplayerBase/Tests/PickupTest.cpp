@@ -1,3 +1,4 @@
+#include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/TargetPoint.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -14,6 +15,7 @@
 #include "MultiplayerBaseGameMode.h"
 #include "MultiplayerBaseGameState.h"
 #include "MultiplayerBaseHUD.h"
+#include "MultiplayerBaseMovement.h"
 #include "MultiplayerBasePickup.h"
 #include "Rules/ScoreRules.h"
 
@@ -286,6 +288,109 @@ bool FPickupRoundTest::RunTest(const FString& Parameters)
 	Player->SetActorLocation(FVector(3000, 3000, 100));
 	GameMode->AdvanceRound(FRoundRules::ResultsSeconds, 2);
 	TestEqual(TEXT("a new round starts at zero"), Player->GetPlayerState()->GetScore(), 0.0f);
+	return true;
+}
+
+// FR-12.a: a boost pickup gives its point and a timed boost to whoever touched it, and to nobody else.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupBoostTest, "MultiplayerBase.Pickup.GivesATimedBoost",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FPickupBoostTest::RunTest(const FString& Parameters)
+{
+	const FPlayingWorld Playing;
+	AMultiplayerBaseGameMode* GameMode = Playing.World->SpawnActor<AMultiplayerBaseGameMode>();
+	AMultiplayerBasePickup* Speed = GameMode->SpawnPickup(EBoost::Speed);
+	AMultiplayerBasePickup* Jump = GameMode->SpawnPickup(EBoost::Jump);
+	AMultiplayerBaseCharacter* Player = Playing.SpawnPlayer(FVector(3000, 3000, 100));
+	AMultiplayerBaseCharacter* Other = Playing.SpawnPlayer(FVector(-3000, -3000, 100));
+
+	const auto MaxSpeed = [](const AMultiplayerBaseCharacter* Character)
+	{
+		Character->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+		return Character->GetCharacterMovement()->GetMaxSpeed();
+	};
+	const auto TakeOff = [](const AMultiplayerBaseCharacter* Character)
+	{
+		UCharacterMovementComponent* Movement = Character->GetCharacterMovement();
+		Movement->SetMovementMode(MOVE_Walking);
+		Movement->Velocity = FVector::ZeroVector;
+		Movement->DoJump(false, 0.0f);
+		return static_cast<float>(Movement->Velocity.Z);
+	};
+	const float NormalSpeed = MaxSpeed(Player);
+	const float NormalJump = TakeOff(Player);
+
+	Player->SetActorLocation(Speed->GetActorLocation());
+	TestEqual(TEXT("no boost while waiting"), MaxSpeed(Player), NormalSpeed);
+	Player->SetActorLocation(FVector(3000, 3000, 100));
+
+	GameMode->AdvanceRound(0.0f, 2);
+	Player->SetActorLocation(Speed->GetActorLocation());
+	TestEqual(TEXT("the point comes with it"), Player->GetPlayerState()->GetScore(), 1.0f);
+	TestEqual(TEXT("faster"), MaxSpeed(Player), NormalSpeed * FBoostRules::SpeedFactor);
+	TestEqual(TEXT("no higher"), TakeOff(Player), NormalJump);
+	TestEqual(TEXT("the other player is no faster"), MaxSpeed(Other), NormalSpeed);
+
+	GameMode->AdvanceRound(FBoostRules::Seconds / 2.0f, 2);
+	Player->SetActorLocation(Jump->GetActorLocation());
+	TestEqual(TEXT("higher"), TakeOff(Player), NormalJump * FBoostRules::JumpFactor);
+	TestEqual(TEXT("still faster"), MaxSpeed(Player), NormalSpeed * FBoostRules::SpeedFactor);
+
+	GameMode->AdvanceRound(FBoostRules::Seconds / 2.0f, 2);
+	TestEqual(TEXT("the speed boost ended by itself"), MaxSpeed(Player), NormalSpeed);
+	TestEqual(TEXT("the jump boost goes on"), TakeOff(Player), NormalJump * FBoostRules::JumpFactor);
+
+	GameMode->AdvanceRound(FRoundRules::PlayingSeconds - FBoostRules::Seconds, 2);
+	TestEqual(TEXT("over on the results"), TakeOff(Player), NormalJump);
+	return true;
+}
+
+// FR-12.a: a boost that still has time left ends when play does.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupBoostRoundTest, "MultiplayerBase.Pickup.BoostEndsWithThePlay",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FPickupBoostRoundTest::RunTest(const FString& Parameters)
+{
+	const FPlayingWorld Playing;
+	AMultiplayerBaseGameMode* GameMode = Playing.World->SpawnActor<AMultiplayerBaseGameMode>();
+	const AMultiplayerBasePickup* Speed = GameMode->SpawnPickup(EBoost::Speed);
+	AMultiplayerBaseCharacter* Player = Playing.SpawnPlayer(FVector(3000, 3000, 100));
+	const UMultiplayerBaseMovement* Movement = Player->GetBoostMovement();
+
+	GameMode->AdvanceRound(0.0f, 2);
+	GameMode->AdvanceRound(FRoundRules::PlayingSeconds - 1.0f, 2);
+	Player->SetActorLocation(Speed->GetActorLocation());
+	TestEqual(TEXT("boosted in the last second"), Movement->BoostsInUse(), static_cast<uint8>(EBoost::Speed));
+	GameMode->AdvanceRound(1.0f, 2);
+	TestEqual(TEXT("not on the results"), Movement->BoostsInUse(), 0);
+	return true;
+}
+
+// FR-12.d: each kind of pickup has its own shape and its own colour.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupLooksTest, "MultiplayerBase.Pickup.KindsLookDifferent",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FPickupLooksTest::RunTest(const FString& Parameters)
+{
+	const FPlayingWorld Playing;
+	TSet<const UStaticMesh*> Shapes;
+	TSet<FString> Colours;
+	for (const EBoost Boost : {EBoost::None, EBoost::Speed, EBoost::Jump})
+	{
+		AMultiplayerBasePickup* Pickup = Playing.World->SpawnActor<AMultiplayerBasePickup>();
+		Pickup->SetBoost(Boost);
+		const UStaticMeshComponent* Shape = Pickup->FindComponentByClass<UStaticMeshComponent>();
+		FLinearColor Colour;
+		if (!TestNotNull(TEXT("has a mesh"), Shape->GetStaticMesh().Get()) ||
+			!TestTrue(TEXT("has a colour"), Shape->GetMaterial(0)->GetVectorParameterValue(TEXT("Color"), Colour)))
+		{
+			return false;
+		}
+		Shapes.Add(Shape->GetStaticMesh());
+		Colours.Add(Colour.ToString());
+	}
+	TestEqual(TEXT("shapes"), Shapes.Num(), 3);
+	TestEqual(TEXT("colours"), Colours.Num(), 3);
 	return true;
 }
 

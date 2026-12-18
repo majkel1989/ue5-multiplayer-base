@@ -103,7 +103,7 @@ void AMultiplayerBaseGameMode::StartPlay()
 	}
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
-		SpawnPickup();
+		SpawnPickup(FBoostRules::KindOfPickup(Index));
 	}
 }
 
@@ -139,6 +139,16 @@ void AMultiplayerBaseGameMode::AdvanceRound(float DeltaSeconds, int32 Players)
 		{
 			StartRound();
 		}
+	}
+
+	for (TActorIterator<AMultiplayerBaseCharacter> It(GetWorld()); It; ++It)
+	{
+		// No boost runs on into the results or a new round.
+		if (bChanged)
+		{
+			It->EndBoosts();
+		}
+		It->AdvanceBoosts(DeltaSeconds);
 	}
 
 	if (AMultiplayerBaseGameState* State = GetGameState<AMultiplayerBaseGameState>())
@@ -231,7 +241,7 @@ void AMultiplayerBaseGameMode::MovePickup(AMultiplayerBasePickup* Pickup)
 	}
 }
 
-AMultiplayerBasePickup* AMultiplayerBaseGameMode::SpawnPickup()
+AMultiplayerBasePickup* AMultiplayerBaseGameMode::SpawnPickup(EBoost Boost)
 {
 	FVector Spot;
 	if (!FindFreeSpot({}, Spot))
@@ -241,6 +251,7 @@ AMultiplayerBasePickup* AMultiplayerBaseGameMode::SpawnPickup()
 	AMultiplayerBasePickup* Pickup = GetWorld()->SpawnActor<AMultiplayerBasePickup>(Spot, FRotator::ZeroRotator);
 	if (Pickup)
 	{
+		Pickup->SetBoost(Boost);
 		Pickup->OnTouched.AddUObject(this, &AMultiplayerBaseGameMode::HandlePickupTouched);
 	}
 	return Pickup;
@@ -260,6 +271,11 @@ void AMultiplayerBaseGameMode::HandlePickupTouched(AMultiplayerBasePickup* Picku
 	Scorer->ForceNetUpdate();
 	UE_LOG(LogMultiplayerBase, Log, TEXT("%s collected the pickup, score %d"), *Pawn->GetName(),
 		FMath::RoundToInt32(Scorer->GetScore()));
+
+	if (AMultiplayerBaseCharacter* Character = Cast<AMultiplayerBaseCharacter>(Pawn))
+	{
+		Character->GrantBoost(Pickup->GetBoost());
+	}
 
 	MovePickup(Pickup);
 }

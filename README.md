@@ -42,6 +42,8 @@ To try it on one machine, after a build, from the project folder, open a window 
 
 `-Role host` and `-Role join` skip the start screen; `-Address` says whom to join, and `-OtherVersion` makes that window a different version, which a host refuses.
 
+Every pickup gives a point. The orange cube also makes you run faster for 8 seconds, and the blue cone makes you jump higher for 8 seconds.
+
 Controls: W, A, S, D to move, the mouse to look, Space to jump, the mouse wheel to move the camera nearer or farther, V to switch between third-person and first-person. Click in a window to give it the mouse; Alt+Tab to get it back; Alt+F4 closes a game window.
 
 ## Match settings
@@ -64,6 +66,8 @@ A missing or unusable value falls back to its default. The host's log (`Saved/Lo
 |---|---|
 | `Source/MultiplayerBase/` | the game's C++ code; tests are in `Tests/` |
 | `Source/MultiplayerBase/MultiplayerBaseGameMode.cpp` | what only the host decides, including giving points and running the round |
+| `Source/MultiplayerBase/MultiplayerBaseMovement.cpp` | how a boosted player moves the same on their own screen and on the host |
+| `Source/MultiplayerBase/Rules/BoostRules.h` | how long boosts last and how strong they are |
 | `Source/MultiplayerBase/MultiplayerBaseHUD.cpp` | what every screen only displays |
 | `Source/MultiplayerBase/MultiplayerBaseMenu.cpp` | the start screen |
 | `Source/MultiplayerBase/MultiplayerBaseGameInstance.cpp` | hosting, joining and what to say when a join fails |

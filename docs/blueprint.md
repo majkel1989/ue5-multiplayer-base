@@ -117,6 +117,7 @@ Requirements after the prototype playtest may change: that is what the prototype
 - **D-7** Rule logic in plain C++ classes apart from engine classes (Recommended) — so it can be tested in milliseconds without a world; the same idea as keeping domain logic apart from infrastructure.
 - **D-8** No spending and nothing sold (Owner decides; decided 2026-12-18) — free engine licence, Visual Studio Community, Git. Anything that would cost money is brought to the owner first. Source: https://www.unrealengine.com/en-US/faq (checked 2026-12-18).
 - **D-9** Ask before each commit, never push without asking, pull requests off (Owner decides; from the owner's standing answers) — the repository has a private GitHub remote (Q-2).
+- **D-10** A client marks each move with the boosts it was made with, and the host plays it that way only if it granted them, up to half a second after the end (Recommended; decided 2026-12-18 in T-14) — the two sides learn of a boost at different moments, and simply changing the speed on each made the host correct the player 38 times in the test. Consequence: a connection slower than half a second there and back still gets a small correction when a boost ends.
 
 - **A-1** The installed 5.9.0 builds a C++ project with the installed Visual Studio. Validated in T-1 by building an empty project. If wrong: install the toolset Epic lists, or fall back to 5.8 under D-2. State: confirmed 2026-12-18 (Visual Studio 2022, toolset 14.44)
 - **A-2** An installed (launcher) engine build can host a listen server that others join by address; only a dedicated server needs a source build. Common knowledge, not confirmed on an Epic page. Validated in T-2. State: confirmed 2026-12-18 (two separate `-game` processes of the installed 5.9.0 on one machine, joined by address; a packaged build and separate machines are still A-7)
@@ -313,13 +314,22 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-14 — Boost pickups
-- Status: todo
+- Status: done
 - Why: FR-12 (added at the T-4 playtest)
 - Do: a pickup kind with a speed boost and one with a jump boost, each with its own colour; the host grants the boost on touch, along with the point, and ends it after a set time or when the round leaves playing; the boost is replicated so the boosted player's own movement prediction matches the host; boost timing is a plain rule class with tests
 - Done when: FR-12.a, FR-12.c and FR-12.d hold; a boosted player moves without being pulled back
 - Verify: test script; owner: two players, take each kind of boost, watch it end, and check the movement stays smooth
 - Size: M · Model: deep
-- Evidence: —
+- Evidence (2026-12-18):
+  - boost timing has rule tests, verified: `MultiplayerBase.Boost.EndsByItself`, `.GraceIsShort` and `.SomePickupsGiveOne`
+  - FR-12.a verified in tests: `MultiplayerBase.Pickup.GivesATimedBoost` (the point comes with it, each kind ends on its own time) and `.BoostEndsWithThePlay`
+  - FR-12.c verified: `MultiplayerBase.BoostNetwork.OnlyTheHostGivesBoosts` (a client that says it is boosted runs no faster on the host); it failed when the host was made to trust the client
+  - FR-12.d verified: `MultiplayerBase.Pickup.KindsLookDifferent`, `MultiplayerBase.BoostNetwork.ClientSeesEachKind`, and the engine's own picture of Arena shows white spheres, an orange cube and a blue cone
+  - not pulled back, verified in a test: `MultiplayerBase.BoostNetwork.BoostedPlayerIsNotPulledBack`, with 50 ms of lag each way, through the start, a boosted jump and the end: 0 corrections by the host, against 38 when the host switched speed by its own clock
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 44 passed, 0 failed; the rule and pickup tests failed against stubs first
+  - both boosts, their end and smooth movement on screen, verified: owner-reported "All passed" after `docs/owner-guide.md`, "Take a boost"
+  - note: a boost lasts 8 s and makes running or the take-off 1.5 times as fast (7 to 10.5 m/s; a jump of about 0.9 m becomes about 2 m); the numbers are in `Rules/BoostRules.h`, not in the config file. Both kinds can be on at once; taking the same kind again starts its time again
+  - independent check: not required
 
 ### T-15 — High pickups reachable only with a jump boost
 - Status: todo

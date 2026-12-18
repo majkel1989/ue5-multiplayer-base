@@ -12,12 +12,14 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
+#include "MultiplayerBaseMovement.h"
 #include "Net/UnrealNetwork.h"
 #include "Rules/CameraRules.h"
 #include "Rules/MatchSettings.h"
 #include "UObject/ConstructorHelpers.h"
 
-AMultiplayerBaseCharacter::AMultiplayerBaseCharacter()
+AMultiplayerBaseCharacter::AMultiplayerBaseCharacter(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer.SetDefaultSubobjectClass<UMultiplayerBaseMovement>(CharacterMovementComponentName))
 {
 	// A pawn refuses to spawn on a taken spot by default; a player must never end up without one.
 	SpawnCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
@@ -67,6 +69,7 @@ void AMultiplayerBaseCharacter::GetLifetimeReplicatedProps(TArray<FLifetimePrope
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(AMultiplayerBaseCharacter, RunSpeed);
+	DOREPLIFETIME_CONDITION(AMultiplayerBaseCharacter, ActiveBoosts, COND_OwnerOnly);
 }
 
 void AMultiplayerBaseCharacter::SetRunSpeed(float Speed)
@@ -78,6 +81,45 @@ void AMultiplayerBaseCharacter::SetRunSpeed(float Speed)
 void AMultiplayerBaseCharacter::OnRep_RunSpeed()
 {
 	GetCharacterMovement()->MaxWalkSpeed = RunSpeed;
+}
+
+UMultiplayerBaseMovement* AMultiplayerBaseCharacter::GetBoostMovement() const
+{
+	return CastChecked<UMultiplayerBaseMovement>(GetCharacterMovement());
+}
+
+void AMultiplayerBaseCharacter::GrantBoost(EBoost Boost)
+{
+	Boosts.Grant(Boost);
+	ApplyBoosts();
+}
+
+void AMultiplayerBaseCharacter::AdvanceBoosts(float DeltaSeconds)
+{
+	Boosts.Advance(DeltaSeconds);
+	ApplyBoosts();
+}
+
+void AMultiplayerBaseCharacter::EndBoosts()
+{
+	Boosts.End();
+	ApplyBoosts();
+}
+
+void AMultiplayerBaseCharacter::ApplyBoosts()
+{
+	ActiveBoosts = Boosts.Active();
+	GetBoostMovement()->AllowBoosts(Boosts.Allowed());
+	// A client's own moves say which boosts they use; every other character on the host follows the rules at once.
+	if (GetRemoteRole() != ROLE_AutonomousProxy)
+	{
+		GetBoostMovement()->UseBoosts(ActiveBoosts);
+	}
+}
+
+void AMultiplayerBaseCharacter::OnRep_ActiveBoosts()
+{
+	GetBoostMovement()->UseBoosts(ActiveBoosts);
 }
 
 void AMultiplayerBaseCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

@@ -3,10 +3,12 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "MultiplayerBaseInput.h"
+#include "Rules/BoostRules.h"
 
 #include "MultiplayerBaseCharacter.generated.h"
 
 class UCameraComponent;
+class UMultiplayerBaseMovement;
 class USpringArmComponent;
 struct FInputActionValue;
 
@@ -17,13 +19,20 @@ class AMultiplayerBaseCharacter : public ACharacter
 	GENERATED_BODY()
 
 public:
-	AMultiplayerBaseCharacter();
+	AMultiplayerBaseCharacter(const FObjectInitializer& ObjectInitializer);
 
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	/** Called by the host; every copy of the character then moves at this speed, in cm/s (FR-10.a). */
 	void SetRunSpeed(float Speed);
+
+	/** Called by the host only (FR-12.c). Time runs through AdvanceBoosts; EndBoosts stops every boost at once. */
+	void GrantBoost(EBoost Boost);
+	void AdvanceBoosts(float DeltaSeconds);
+	void EndBoosts();
+
+	UMultiplayerBaseMovement* GetBoostMovement() const;
 
 	/** This player's own camera, never sent to the host (FR-11). Positive steps come nearer. */
 	void ZoomCamera(float WheelSteps);
@@ -40,6 +49,19 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_RunSpeed)
 	float RunSpeed;
+
+	/** Passes what the host's rules say on to the movement and to the player's own game. */
+	void ApplyBoosts();
+
+	UFUNCTION()
+	void OnRep_ActiveBoosts();
+
+	/** The boosts that are on, as EBoost bits. */
+	UPROPERTY(ReplicatedUsing = OnRep_ActiveBoosts)
+	uint8 ActiveBoosts = 0;
+
+	/** Kept on the host only. */
+	FBoostRules Boosts;
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USpringArmComponent> CameraArm;

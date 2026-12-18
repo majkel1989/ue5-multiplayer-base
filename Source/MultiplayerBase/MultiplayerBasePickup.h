@@ -2,10 +2,13 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Rules/BoostRules.h"
 
 #include "MultiplayerBasePickup.generated.h"
 
 class USphereComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
 
 /** Something to collect. The host moves it; clients only see where it is (D-5). */
 UCLASS()
@@ -15,6 +18,12 @@ class AMultiplayerBasePickup : public AActor
 
 public:
 	AMultiplayerBasePickup();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	/** Called by the host; every copy then shows what it gives, by shape as well as colour (FR-12.d). */
+	void SetBoost(EBoost NewBoost);
+	EBoost GetBoost() const { return Boost; }
 
 	virtual void NotifyActorBeginOverlap(AActor* OtherActor) override;
 
@@ -29,4 +38,19 @@ public:
 private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USphereComponent> Touch;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Shape;
+
+	UFUNCTION()
+	void OnRep_Boost();
+
+	UPROPERTY(ReplicatedUsing = OnRep_Boost)
+	EBoost Boost = EBoost::None;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> SpeedShape;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> JumpShape;
 };

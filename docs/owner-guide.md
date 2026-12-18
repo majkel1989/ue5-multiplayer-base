@@ -62,20 +62,32 @@ What you should see, both ways:
 
 Points count only while a round is being played, so use two players:
 
-- Five spheres lie on the map, one of them in the middle, and both windows show them in the same places.
+- Five pickups lie on the map, one of them in the middle, and both windows show them in the same places: three white spheres, an orange cube and a blue cone.
 - The top left lists `Player 1: 0` and `Player 2: 0`; your own line ends in `(you)`.
-- Walk into a sphere. Your score goes up by one in both windows, and that sphere jumps to a spot that had none.
-- Collect a few with each player. Both windows always show the same numbers and the same sphere positions.
-- Run both players into one sphere together, from opposite sides. Only one of them gets the point.
+- Walk into one. Your score goes up by one in both windows, and that pickup jumps to a spot that had none.
+- Collect a few with each player. Both windows always show the same numbers and the same pickup positions.
+- Run both players into one pickup together, from opposite sides. Only one of them gets the point.
+
+## Take a boost
+
+Build, close the editor, then run `./scripts/play.ps1 -Role host`, then `./scripts/play.ps1 -Role join`. Boosts are given only while a round is being played. Try each step in the joined window first: that is where a fault would show.
+
+- Both windows show the same orange cube and the same blue cone among the white spheres.
+- Take the orange cube: you get a point and run half as fast again. After 8 seconds you are back at your normal speed.
+- Take the blue cone: you get a point and jump about twice as high. After 8 seconds your jump is normal again.
+- While boosted, keep running and jumping, also at the moment the boost ends: you are never jerked back or forward.
+- Take both shortly after each other: you run faster and jump higher at once.
+- The other window shows the boosted player moving smoothly, and its own player is no faster.
+- Take a boost in the last seconds of a round: it is gone when the results show.
 
 ## Watch one round
 
 A round takes three minutes. Use two separate games (`-Role host`, then `-Role join`, as above), so that the second player joins when you choose.
 
-- With only the host in, the yellow line says `Waiting for players`, and walking into a sphere gives no point.
+- With only the host in, the yellow line says `Waiting for players`, and walking into a pickup gives no point.
 - When the second player joins, both windows show `Time left 3:00` counting down, the same time in both.
 - Collect a few points with each player.
-- At `0:00` both windows say `Round over, next in 0:10`. The scores stay, and the spheres give no point.
+- At `0:00` both windows say `Round over, next in 0:10`. The scores stay, and the pickups give no point.
 - Ten seconds later a new round starts and both scores are 0.
 
 ## See who won
