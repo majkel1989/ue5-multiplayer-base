@@ -107,13 +107,13 @@ Requirements after the prototype playtest may change: that is what the prototype
 - **D-9** Ask before each commit, never push without asking, pull requests off (Owner decides; from the owner's standing answers) — the repository has a private GitHub remote (Q-2).
 
 - **A-1** The installed 5.9.0 builds a C++ project with the installed Visual Studio. Validated in T-1 by building an empty project. If wrong: install the toolset Epic lists, or fall back to 5.8 under D-2. State: confirmed 2026-12-18 (Visual Studio 2022, toolset 14.44)
-- **A-2** An installed (launcher) engine build can host a listen server that others join by address; only a dedicated server needs a source build. Common knowledge, not confirmed on an Epic page. Validated in T-2. State: open
+- **A-2** An installed (launcher) engine build can host a listen server that others join by address; only a dedicated server needs a source build. Common knowledge, not confirmed on an Epic page. Validated in T-2. State: confirmed 2026-12-18 (two separate `-game` processes of the installed 5.9.0 on one machine, joined by address; a packaged build and separate machines are still A-7)
 - **A-3** The engine's test tooling can start a server and a client and run a test against them unattended from the command line (Epic documents an editor-only network test fixture in its CQTest framework; headless use is unverified). Validated in T-5. If wrong: a script starts two game instances and checks their logs, or the check becomes a written manual step at each scoring change. State: open
-- **A-4** The owner does the editor-only steps (map, pressing Play, playtests) from written instructions. Validated in T-2. If wrong: more is built from code. State: open
+- **A-4** The owner does the editor-only steps (map, pressing Play, playtests) from written instructions. Validated in T-2. If wrong: more is built from code. State: confirmed 2026-12-18 (the owner made the map from `docs/owner-guide.md`)
 - **A-5** Windows PC with keyboard and mouse is enough for everyone who will play. Validated at T-4 by asking the playtesters. State: open
 - **A-6** A player who joins mid-round is let in at zero points. Validated at the final playtest. If unwanted: late joiners wait for the next round. State: open
 - **A-7** Friends can run a packaged build made with the installed engine without installing the engine. Validated in T-12. State: open
-- **A-8** The few binary files (one map, a handful of assets) can live in plain git without large-file storage. Validated by their size once they exist: T-1 created none, so this moves to T-2 (the first map). State: open
+- **A-8** The few binary files (one map, a handful of assets) can live in plain git without large-file storage. Validated by their size once they exist: T-1 created none, so this moves to T-2 (the first map). State: confirmed 2026-12-18 (the first map is 62 KB)
 
 - **Q-1** Third-person or top-down camera? Owner decides, at the prototype playtest. Default: third-person. Blocks nothing before T-4. State: open
 - **Q-2** Should the repository get a GitHub remote? Owner decides. Default: local only, pull requests off. Blocks nothing. State: answered 2026-12-18: a private GitHub repository `ue5-multiplayer-base`; pull requests stay off
@@ -137,13 +137,18 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-2 — Prototype: two players move on a grey map
-- Status: todo
+- Status: done
 - Why: FR-4; settles A-2 and A-4
 - Do: placeholder character with move, look and jump; a grey map with a floor, walls and player starts (the owner's editor steps, written out); spread spawn points
 - Done when: FR-4.a holds; with two players in one session each sees the other move; two players never spawn on the same spot
-- Verify: build and test scripts; owner: start two players from the editor and from two separately started instances, and say what they see
+- Verify: build and test scripts; owner: start two players from the editor and from two separately started instances, and say what they see (steps in `docs/owner-guide.md`)
 - Size: M · Model: standard
-- Evidence: —
+- Evidence (2026-12-18):
+  - FR-4.a verified: owner-reported "All passed" after the checks in `docs/owner-guide.md`; `MultiplayerBase.Input.KeyboardAndMouse` passes
+  - each sees the other move verified: owner-reported, in the same check; a headless host and client also connected and each got a character
+  - never the same spot verified: `MultiplayerBase.Spawn.ChoosesStartFarthestFromPlayers` and `.FourPlayersGetFourStarts` pass; in the headless run, on an engine map with only one start, the second character was moved beside the first (Y=68)
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 5 passed, 0 failed, run again with the map in place
+  - independent check: not required
 
 ### T-3 — Prototype: a pickup gives a point on the host
 - Status: todo

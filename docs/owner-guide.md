@@ -1,0 +1,49 @@
+# Owner guide
+
+Status: draft · Updated: 2026-12-18
+
+## In short
+
+What you can change in the game without writing code. For now that is the map: a grey floor with walls and the spots where players appear.
+
+## Make the grey map (once)
+
+Build first (`./scripts/build.ps1`), then double-click `MultiplayerBase.uproject`. The editor opens on an empty, untitled level, because the map does not exist yet.
+
+Distances are in centimetres. Set each object's Location, Rotation and Scale in the Details panel on the right. To add an object, use the toolbar's add button (a cube with a plus): Shapes → Cube, or Basic → Player Start.
+
+1. File → New Level → **Basic** → Create. It comes with a floor, sun, sky and one player start.
+2. In the Outliner, delete **Floor**. Keep the lights, sky, fog and clouds.
+3. Add five cubes:
+
+   | What | Location (X, Y, Z) | Scale (X, Y, Z) |
+   |---|---|---|
+   | floor | 0, 0, -50 | 30, 30, 1 |
+   | wall | 1500, 0, 150 | 1, 30, 3 |
+   | wall | -1500, 0, 150 | 1, 30, 3 |
+   | wall | 0, 1500, 150 | 30, 1, 3 |
+   | wall | 0, -1500, 150 | 30, 1, 3 |
+
+4. Have four player starts (move the one that is there and add three). The yaw is the Z value of Rotation, and turns each player towards the middle:
+
+   | Location (X, Y, Z) | Yaw |
+   |---|---|
+   | 1200, 1200, 100 | -135 |
+   | -1200, 1200, 100 | -45 |
+   | -1200, -1200, 100 | 45 |
+   | 1200, -1200, 100 | 135 |
+
+5. File → Save Current Level As → under **Content**, make a folder `Maps` and save as `Arena`. The name and folder must match exactly.
+
+## Try it with two players
+
+**In the editor:** open the menu with three dots next to the Play button. Set **Number of Players** to 2 and **Net Mode** to **Play As Listen Server**, then press Play. Click in a window to control it; Shift+F1 frees the mouse, Esc stops.
+
+**As two separate games:** close the editor, then follow "Play two instances" in the README.
+
+What you should see, both ways:
+
+- Each window shows its own character from behind, a grey cylinder with a block marking its front.
+- The two players start in different corners.
+- W, A, S, D move, the mouse looks around (mouse up looks up), Space jumps.
+- When one player moves or jumps, the other window shows it smoothly.

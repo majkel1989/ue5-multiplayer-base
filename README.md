@@ -1,6 +1,6 @@
 # MultiplayerBase
 
-A 2 to 4 player host-and-join pickup game in Unreal Engine 5.9 and C++, meant as a base for later games. Right now it is an empty project that builds and tests from the command line; the game itself comes next.
+A 2 to 4 player host-and-join pickup game in Unreal Engine 5.9 and C++, meant as a base for later games. Right now it is the first prototype step: players move around a grey map together; pickups and rounds come next.
 
 ## What you need
 
@@ -27,6 +27,24 @@ From the project folder, in PowerShell:
 If PowerShell refuses to run scripts, run one like this: `powershell -ExecutionPolicy Bypass -File scripts/build.ps1`.
 
 To open the editor, double-click `MultiplayerBase.uproject` after a build.
+
+## Play two instances
+
+The map is `Content/Maps/Arena`. After a build, from the project folder:
+
+```powershell
+./scripts/play.ps1 -Role host
+```
+
+Wait for the host's window to show the map, then:
+
+```powershell
+./scripts/play.ps1 -Role join
+```
+
+To join a host on another machine, add `-Address` with its IP address; Windows Firewall on the host must allow the editor on UDP port 7777.
+
+Controls: W, A, S, D to move, the mouse to look, Space to jump. Click in a window to give it the mouse; Alt+Tab to get it back; Alt+F4 closes a game window.
 
 ## Where things are
 
