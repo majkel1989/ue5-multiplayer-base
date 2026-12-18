@@ -9,9 +9,9 @@
 - **Lifecycle phase:** 6 Build and verify (phases 1 to 4 approved 2026-12-18; phase 5 is covered by the first task)
 - **Stage:** build
 - **Phase:** n/a (Lite)
-- **Current task:** T-4 — Prototype playtest gate (in progress, owner's playtest); T-1 to T-3 done, 3 of 12
+- **Current task:** none; T-1 to T-4 done, 4 of 15 (T-13 to T-15 added at the T-4 playtest)
 - **Last release:** none yet
-- **Next action:** Owner: run the T-4 prototype playtest, then report the result with `/blueprint build`
+- **Next action:** `/blueprint build` for T-5 — two-client network test (deep tier), in a fresh session
 
 ## Blueprint
 
@@ -27,11 +27,11 @@ Other documents: the owner's idea brief `docs/idea-brief.md` (input for every pl
 
 ## Waiting on the owner
 
-- T-4 playtest: ten minutes with a second player or instance; is it worth a second go, camera view, which numbers feel off
-- Q-1 camera view — at the prototype playtest, blocks nothing before T-4
 - Q-3 internet play — blocks nothing now
 
 ## Recent
+
+- 2026-12-18 — T-4 done: prototype playtest answers recorded (owner-reported); Q-1 answered (third-person, wheel zoom, first-person key), A-5 confirmed; FR-10 gains running speed 7 m/s; FR-11 camera and FR-12 boost and high pickups added as T-13 to T-15, before the final playtest; gamepad later
 
 - 2026-12-18 — T-3 done: a pickup gives a point on the host and both screens agree (owner-reported)
 - 2026-12-18 — T-3 code done (build and 9 tests pass); waiting on the owner's two-player check

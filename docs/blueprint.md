@@ -63,8 +63,19 @@ Requirements after the prototype playtest may change: that is what the prototype
 
 ### FR-10 — Match settings without recompiling
 - Priority: Should · Goal: G-3
-- Done when: FR-10.a round length, number of pickups, points per pickup and the player limit are read from a config file · FR-10.b a missing or out-of-range value falls back to its default with a line in the log
+- Done when: FR-10.a round length, number of pickups, points per pickup, the player limit and the running speed are read from a config file · FR-10.b a missing or out-of-range value falls back to its default with a line in the log
 - Watch out for: clients with a different config; only the host's values count
+- Changed 2026-12-18 at the T-4 playtest: running speed added (default 7 m/s, up from the engine's 6 m/s)
+
+### FR-11 — Camera distance and view
+- Priority: Should · Goal: G-1 · Added 2026-12-18 at the T-4 playtest (answers Q-1)
+- Done when: FR-11.a the view starts third-person · FR-11.b the mouse wheel moves the camera nearer or farther, between a minimum and a maximum · FR-11.c one key switches between first-person and third-person and back
+- Watch out for: the camera going through walls when zoomed out; in first-person the player's own body blocking the view. Camera choices are each player's own and are not sent to the host.
+
+### FR-12 — Power-up pickups and high pickups
+- Priority: Should · Goal: G-1 · Added 2026-12-18 at the T-4 playtest
+- Done when: FR-12.a some pickups also give a timed boost, faster running or a higher jump, and the boost ends by itself · FR-12.b some pickups are placed high enough that only a player with the jump boost can reach them · FR-12.c only the host grants and ends a boost · FR-12.d other players can tell which kind a pickup is before touching it
+- Watch out for: a speed or jump change known only to the host makes the boosted player's movement jerk back (the client's prediction disagrees with the host); a boost running into the results screen or a new round
 
 ## Not doing
 
@@ -74,12 +85,13 @@ Requirements after the prototype playtest may change: that is what the prototype
 - Saving anything between sessions.
 - AI opponents and single-player.
 - Cheat protection beyond the host deciding the score.
-- Gamepad, consoles, mobile, Mac, Linux, store publishing.
+- Gamepad, consoles, mobile, Mac, Linux, store publishing. (Gamepad reconsidered at the T-4 playtest, 2026-12-18: later, not in this base.)
+- Camera views other than first- and third-person, such as top-down (T-4 playtest, 2026-12-18).
 - Other scoring rules (holding a zone, tag): revisited only if the playtest says pickups alone are not fun.
 
 ## Approach
 
-**Game design.** Core loop: see a pickup, reach it before the others, score, look for the next one, until the timer ends. Starting numbers, to be tuned at the prototype playtest: rounds of three minutes, five pickups on the map at once, one point each. Controls: keyboard and mouse, move, look, jump, one key for the scoreboard, one way back to the start screen. The camera view is open (Q-1).
+**Game design.** Core loop: see a pickup, reach it before the others, score, look for the next one, until the timer ends. Starting numbers, to be tuned at the prototype playtest: rounds of three minutes, five pickups on the map at once, one point each. Controls: keyboard and mouse, move, look, jump, mouse wheel for camera distance, one key for first- or third-person, one key for the scoreboard, one way back to the start screen. The camera starts third-person (Q-1). After the base works, some pickups also give a timed speed or jump boost, and a few sit high up where only a boosted jump reaches (FR-12).
 
 **Authority model.** The host's game is the server (a "listen server": it plays and serves at once). Only the server admits players, places pickups, decides who touched a pickup first, awards points, runs the timer, moves the round from waiting to playing to results, and names the winner. Clients send movement input and display replicated state. Nothing a client sends can set a score.
 
@@ -110,12 +122,12 @@ Requirements after the prototype playtest may change: that is what the prototype
 - **A-2** An installed (launcher) engine build can host a listen server that others join by address; only a dedicated server needs a source build. Common knowledge, not confirmed on an Epic page. Validated in T-2. State: confirmed 2026-12-18 (two separate `-game` processes of the installed 5.9.0 on one machine, joined by address; a packaged build and separate machines are still A-7)
 - **A-3** The engine's test tooling can start a server and a client and run a test against them unattended from the command line (Epic documents an editor-only network test fixture in its CQTest framework; headless use is unverified). Validated in T-5. If wrong: a script starts two game instances and checks their logs, or the check becomes a written manual step at each scoring change. State: open
 - **A-4** The owner does the editor-only steps (map, pressing Play, playtests) from written instructions. Validated in T-2. If wrong: more is built from code. State: confirmed 2026-12-18 (the owner made the map from `docs/owner-guide.md`)
-- **A-5** Windows PC with keyboard and mouse is enough for everyone who will play. Validated at T-4 by asking the playtesters. State: open
+- **A-5** Windows PC with keyboard and mouse is enough for everyone who will play. Validated at T-4 by asking the playtesters. State: confirmed 2026-12-18 (owner: "should be"; gamepad later)
 - **A-6** A player who joins mid-round is let in at zero points. Validated at the final playtest. If unwanted: late joiners wait for the next round. State: open
 - **A-7** Friends can run a packaged build made with the installed engine without installing the engine. Validated in T-12. State: open
 - **A-8** The few binary files (one map, a handful of assets) can live in plain git without large-file storage. Validated by their size once they exist: T-1 created none, so this moves to T-2 (the first map). State: confirmed 2026-12-18 (the first map is 62 KB)
 
-- **Q-1** Third-person or top-down camera? Owner decides, at the prototype playtest. Default: third-person. Blocks nothing before T-4. State: open
+- **Q-1** Third-person or top-down camera? Owner decides, at the prototype playtest. Default: third-person. Blocks nothing before T-4. State: answered 2026-12-18: third-person by default, mouse-wheel distance and a first-person toggle (FR-11); no other views
 - **Q-2** Should the repository get a GitHub remote? Owner decides. Default: local only, pull requests off. Blocks nothing. State: answered 2026-12-18: a private GitHub repository `ue5-multiplayer-base`; pull requests stay off
 - **Q-3** For play outside the local network: port forwarding or a VPN? Owner decides. Default: the final playtest runs on one local network. Blocks only an internet playtest in T-12. State: open
 
@@ -165,13 +177,18 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-4 — Prototype playtest gate
-- Status: in progress
+- Status: done
 - Why: G-1; settles Q-1 and A-5
 - Do: Owner: play the prototype with at least one other player or a second instance for ten minutes; answer three things: is chasing pickups worth a second go, which camera view, which numbers feel off
 - Done when: the owner's answers are recorded; Q-1 is answered; the requirements above are confirmed or changed with the date
 - Verify: the record in this file
 - Size: S · Model: deep
-- Evidence: —
+- Evidence (2026-12-18, owner-reported):
+  - answers recorded, verified: worth a second go: "not bad", with ideas for boosts (more speed, higher jump), pickups placed high that only a boosted jump reaches, and more than one pickup at once (already planned in T-7); camera: mouse-wheel distance with a minimum and maximum, and a key for first-person; numbers: "a little bit more speed than default"; input: keyboard and mouse should be enough, gamepad maybe later
+  - Q-1 answered, verified: third-person by default, plus FR-11; no other views
+  - requirements confirmed or changed, verified: FR-1 to FR-9 confirmed; FR-10 gains running speed (7 m/s); FR-11 and FR-12 added, both Should; gamepad and other camera views recorded under "Not doing"; A-5 confirmed
+  - owner's choices on the follow-ups (2026-12-18): power-ups after the base, before the final playtest; zoom and first/third toggle; 7 m/s in config; gamepad later
+  - independent check: not required
 
 ### T-5 — Two-client network test
 - Status: todo
@@ -230,15 +247,44 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
 ### T-11 — Match settings in a config file
 - Status: todo
 - Why: FR-10
-- Do: read round length, pickup count, points per pickup and player limit from config on the host; validate with defaults; note them in the README
+- Do: read round length, pickup count, points per pickup, player limit and running speed (default 7 m/s) from config on the host; validate with defaults; note them in the README. The running speed reaches every player's character, so that a client's own movement prediction uses the same speed as the host
 - Done when: FR-10.a and FR-10.b hold; validation has tests
 - Verify: test script; owner: change the round length in the file, restart, see it apply without a rebuild
+- Size: S · Model: standard
+- Evidence: —
+
+### T-13 — Camera distance and first-person toggle
+- Status: todo
+- Why: FR-11 (added at the T-4 playtest)
+- Do: mouse wheel changes the spring arm length between a minimum and a maximum (starting numbers 150 cm to 600 cm, default 400 cm); one key (V) toggles first-person, hiding the player's own body from their own camera only; both are input on the player's own machine and nothing is sent to the host; the clamping is a small rule with a test
+- Done when: FR-11.a, FR-11.b and FR-11.c hold; zoom clamping has a test
+- Verify: test script; owner: zoom in and out, toggle the view, and check the other player sees no change
+- Size: S · Model: standard
+- Evidence: —
+
+### T-14 — Boost pickups
+- Status: todo
+- Why: FR-12 (added at the T-4 playtest)
+- Do: a pickup kind with a speed boost and one with a jump boost, each with its own colour; the host grants the boost on touch, along with the point, and ends it after a set time or when the round leaves playing; the boost is replicated so the boosted player's own movement prediction matches the host; boost timing is a plain rule class with tests
+- Done when: FR-12.a, FR-12.c and FR-12.d hold; a boosted player moves without being pulled back
+- Verify: test script; owner: two players, take each kind of boost, watch it end, and check the movement stays smooth
+- Size: M · Model: deep
+- Evidence: —
+
+### T-15 — High pickups reachable only with a jump boost
+- Status: todo
+- Why: FR-12.b
+- Depends on: T-14
+- Do: a few pickup spots placed high on simple platforms (the owner's editor steps, written out); the height sits between the normal and the boosted jump
+- Done when: FR-12.b holds
+- Verify: owner: try to reach a high pickup without and with the jump boost
 - Size: S · Model: standard
 - Evidence: —
 
 ### T-12 — Final playtest gate with a packaged build
 - Status: todo
 - Why: G-1, G-3; settles A-6 and A-7
+- Depends on: T-5 to T-11 and T-13 to T-15 (it runs last, after the tasks added at the T-4 playtest)
 - Do: package the game; finish the README (build, host, join, firewall, where the host decides, how to extend); Owner: play full rounds with up to three others on separate machines and work through the checklist in "Checks"
 - Done when: the checklist is filled in with what was seen; anything that failed is a new task or a recorded decision
 - Verify: the filled-in checklist in this file
@@ -254,6 +300,7 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - One full round: all screens show the same scores, the same time and the same winner.
   - Two players run into one pickup together: one scores.
   - A client quits mid-round: the others play on. The host quits: everyone is returned to the start screen with a message.
-  - Movement looks smooth for everyone.
+  - Movement looks smooth for everyone, also while boosted.
+  - Mouse-wheel zoom and the first-person key work; a high pickup is reached only with a jump boost.
   - At least two of three playtesters would play a second round. A weak answer is a reason to adjust the rules, not a failure of the base.
 - Handover: the owner explains where the host decides, and changes one match setting without a rebuild.
