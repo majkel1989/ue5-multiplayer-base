@@ -1,6 +1,6 @@
 # MultiplayerBase
 
-A 2 to 4 player host-and-join pickup game in Unreal Engine 5.9 and C++, meant as a base for later games. Right now it is a prototype: players move around a grey map together and collect a pickup for points; rounds come next.
+A 2 to 4 player host-and-join pickup game in Unreal Engine 5.9 and C++, meant as a base for later games. Right now it is a prototype: players move around a grey map together and collect a pickup for points in timed rounds. A round starts once two players are in, lasts three minutes, and shows the scores for ten seconds before the next one.
 
 ## What you need
 
@@ -51,7 +51,7 @@ Controls: W, A, S, D to move, the mouse to look, Space to jump. Click in a windo
 | Path | What |
 |---|---|
 | `Source/MultiplayerBase/` | the game's C++ code; tests are in `Tests/` |
-| `Source/MultiplayerBase/MultiplayerBaseGameMode.cpp` | what only the host decides, including giving points |
+| `Source/MultiplayerBase/MultiplayerBaseGameMode.cpp` | what only the host decides, including giving points and running the round |
 | `Source/MultiplayerBase/MultiplayerBaseHUD.cpp` | what every screen only displays |
 | `Config/` | engine and project settings |
 | `scripts/` | build and test |

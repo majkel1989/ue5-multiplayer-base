@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerState.h"
 #include "MultiplayerBase.h"
 #include "MultiplayerBaseCharacter.h"
+#include "MultiplayerBaseGameState.h"
 #include "MultiplayerBaseHUD.h"
 #include "MultiplayerBasePickup.h"
 #include "Rules/SpawnRules.h"
@@ -20,6 +21,8 @@ AMultiplayerBaseGameMode::AMultiplayerBaseGameMode()
 {
 	DefaultPawnClass = AMultiplayerBaseCharacter::StaticClass();
 	HUDClass = AMultiplayerBaseHUD::StaticClass();
+	GameStateClass = AMultiplayerBaseGameState::StaticClass();
+	PrimaryActorTick.bCanEverTick = true;
 }
 
 AActor* AMultiplayerBaseGameMode::ChoosePlayerStart_Implementation(AController* Player)
@@ -62,6 +65,67 @@ void AMultiplayerBaseGameMode::StartPlay()
 	SpawnPickup();
 }
 
+void AMultiplayerBaseGameMode::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	AdvanceRound(DeltaSeconds, GetNumPlayers());
+}
+
+void AMultiplayerBaseGameMode::AdvanceRound(float DeltaSeconds, int32 Players)
+{
+	if (Round.Advance(DeltaSeconds, Players))
+	{
+		UE_LOG(LogMultiplayerBase, Log, TEXT("Round: %s"),
+			*FRoundRules::Status(Round.Phase, Round.WholeSecondsLeft()));
+		if (Round.Phase == ERoundPhase::Playing)
+		{
+			StartRound();
+		}
+	}
+
+	if (AMultiplayerBaseGameState* State = GetGameState<AMultiplayerBaseGameState>())
+	{
+		State->Phase = Round.Phase;
+		State->SecondsLeft = Round.WholeSecondsLeft();
+	}
+}
+
+void AMultiplayerBaseGameMode::StartRound()
+{
+	if (const AGameStateBase* State = GetGameState<AGameStateBase>())
+	{
+		for (APlayerState* Player : State->PlayerArray)
+		{
+			if (Player)
+			{
+				Player->SetScore(0.0f);
+			}
+		}
+	}
+
+	// A player already standing on a pickup would never touch it anew.
+	for (TActorIterator<AMultiplayerBasePickup> It(GetWorld()); It; ++It)
+	{
+		TArray<AActor*> Standing;
+		It->GetOverlappingActors(Standing, APawn::StaticClass());
+		if (!Standing.IsEmpty())
+		{
+			MovePickup(*It);
+		}
+	}
+}
+
+void AMultiplayerBaseGameMode::MovePickup(AMultiplayerBasePickup* Pickup)
+{
+	// Away from every player and from where it was, so that it is never collected again on arrival.
+	TArray<FVector> Occupied = {Pickup->GetActorLocation()};
+	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
+	{
+		Occupied.Add(It->GetActorLocation());
+	}
+	Pickup->SetActorLocation(PickupSpots[FSpawnRules::ChooseFarthest(PickupSpots, Occupied)]);
+}
+
 AMultiplayerBasePickup* AMultiplayerBaseGameMode::SpawnPickup()
 {
 	AMultiplayerBasePickup* Pickup =
@@ -76,7 +140,8 @@ AMultiplayerBasePickup* AMultiplayerBaseGameMode::SpawnPickup()
 void AMultiplayerBaseGameMode::HandlePickupTouched(AMultiplayerBasePickup* Pickup, APawn* Pawn)
 {
 	APlayerState* Scorer = Pawn->GetPlayerState();
-	if (!Scorer)
+	// No points outside the playing part of a round (FR-5.d).
+	if (!Scorer || Round.Phase != ERoundPhase::Playing)
 	{
 		return;
 	}
@@ -84,11 +149,5 @@ void AMultiplayerBaseGameMode::HandlePickupTouched(AMultiplayerBasePickup* Picku
 	UE_LOG(LogMultiplayerBase, Log, TEXT("%s collected the pickup, score %d"), *Pawn->GetName(),
 		FMath::RoundToInt32(Scorer->GetScore()));
 
-	// Away from every player and from where it was, so that it is never collected again on arrival.
-	TArray<FVector> Occupied = {Pickup->GetActorLocation()};
-	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
-	{
-		Occupied.Add(It->GetActorLocation());
-	}
-	Pickup->SetActorLocation(PickupSpots[FSpawnRules::ChooseFarthest(PickupSpots, Occupied)]);
+	MovePickup(Pickup);
 }

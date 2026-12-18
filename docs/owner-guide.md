@@ -50,9 +50,19 @@ What you should see, both ways:
 
 ## Collect pickups
 
-With the same two players:
+Points count only while a round is being played, so use two players:
 
 - A sphere lies in the middle of the map, and both windows show it in the same place.
 - The top left lists `Player 1: 0` and `Player 2: 0`; your own line ends in `(you)`.
 - Walk into the sphere. Your score goes up by one in both windows, and the sphere jumps to another spot.
 - Collect a few with each player. Both windows always show the same numbers and the same sphere position.
+
+## Watch one round
+
+A round takes three minutes. Use two separate games ("Play two instances" in the README), so that the second player joins when you choose.
+
+- With only the host in, the yellow line says `Waiting for players`, and walking into the sphere gives no point.
+- When the second player joins, both windows show `Time left 3:00` counting down, the same time in both.
+- Collect a few points with each player.
+- At `0:00` both windows say `Round over, next in 0:10`. The scores stay, and the sphere gives no point.
+- Ten seconds later a new round starts and both scores are 0.

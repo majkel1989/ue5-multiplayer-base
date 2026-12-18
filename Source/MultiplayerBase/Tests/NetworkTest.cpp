@@ -11,6 +11,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "MultiplayerBaseGameMode.h"
+#include "MultiplayerBaseGameState.h"
 #include "MultiplayerBasePickup.h"
 
 NETWORK_TEST_CLASS(Network, "MultiplayerBase")
@@ -65,6 +66,17 @@ NETWORK_TEST_CLASS(Network, "MultiplayerBase")
 				[](FView& Host) {
 					const UNetConnection* Connection = Host.ClientConnections[0];
 					return Host.Find(Connection ? Connection->PlayerController.Get() : nullptr);
+				})
+			// FR-6.a, FR-6.b: with both players in, the round starts and the client is in the same part of it.
+			.UntilServer(TEXT("The round is being played"),
+				[](FView& Host) {
+					const AMultiplayerBaseGameState* State = Host.World->GetGameState<AMultiplayerBaseGameState>();
+					return State && State->Phase == ERoundPhase::Playing;
+				})
+			.UntilClients(TEXT("The client is told the round is being played, with the time left"),
+				[](FView& Client) {
+					const AMultiplayerBaseGameState* State = Client.World->GetGameState<AMultiplayerBaseGameState>();
+					return State && State->Phase == ERoundPhase::Playing && State->SecondsLeft > 0;
 				})
 			.ThenServer(TEXT("The host notes the scores"),
 				[this](FView& Host) {

@@ -6,6 +6,7 @@
 #include "Misc/AutomationTest.h"
 #include "MultiplayerBaseCharacter.h"
 #include "MultiplayerBaseGameMode.h"
+#include "MultiplayerBaseGameState.h"
 #include "MultiplayerBaseHUD.h"
 #include "MultiplayerBasePickup.h"
 #include "Rules/ScoreRules.h"
@@ -78,6 +79,7 @@ bool FPickupAwardTest::RunTest(const FString& Parameters)
 	}
 	TestTrue(TEXT("replicates"), Pickup->GetIsReplicated());
 	TestTrue(TEXT("replicates movement"), Pickup->IsReplicatingMovement());
+	GameMode->AdvanceRound(0.0f, FRoundRules::MinPlayers);
 
 	AMultiplayerBaseCharacter* First = Playing.SpawnPlayer(FVector(3000, 3000, 100));
 	AMultiplayerBaseCharacter* Second = Playing.SpawnPlayer(FVector(-3000, -3000, 100));
@@ -91,6 +93,47 @@ bool FPickupAwardTest::RunTest(const FString& Parameters)
 	Second->SetActorLocation(Pickup->GetActorLocation());
 	TestEqual(TEXT("it can be collected again"), Second->GetPlayerState()->GetScore(), 1.0f);
 	TestEqual(TEXT("the first score stays"), First->GetPlayerState()->GetScore(), 1.0f);
+	return true;
+}
+
+// FR-5.d: pickups give no points outside the playing part of a round. FR-6.a: a new round resets the scores.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupRoundTest, "MultiplayerBase.Pickup.PointsOnlyWhilePlaying",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FPickupRoundTest::RunTest(const FString& Parameters)
+{
+	const FPlayingWorld Playing;
+	AMultiplayerBaseGameMode* GameMode = Playing.World->SpawnActor<AMultiplayerBaseGameMode>();
+	AMultiplayerBasePickup* Pickup = GameMode->SpawnPickup();
+	const AMultiplayerBaseGameState* State = Playing.World->GetGameState<AMultiplayerBaseGameState>();
+	if (!TestNotNull(TEXT("a pickup is spawned"), Pickup) || !TestNotNull(TEXT("the round is published"), State))
+	{
+		return false;
+	}
+	AMultiplayerBaseCharacter* Player = Playing.SpawnPlayer(FVector(3000, 3000, 100));
+
+	const FVector Before = Pickup->GetActorLocation();
+	Player->SetActorLocation(Before);
+	TestEqual(TEXT("no point while waiting"), Player->GetPlayerState()->GetScore(), 0.0f);
+	TestEqual(TEXT("the pickup stays"), Pickup->GetActorLocation(), Before);
+
+	// The player still stands on the pickup, which would otherwise never be touched anew.
+	GameMode->AdvanceRound(0.0f, 2);
+	TestTrue(TEXT("playing"), State->Phase == ERoundPhase::Playing);
+	TestEqual(TEXT("the time is published"), State->SecondsLeft, 180);
+	TestTrue(TEXT("the pickup moved off the player"), FVector::Dist(Before, Pickup->GetActorLocation()) > 200.0);
+	Player->SetActorLocation(Pickup->GetActorLocation());
+	TestEqual(TEXT("a point while playing"), Player->GetPlayerState()->GetScore(), 1.0f);
+
+	GameMode->AdvanceRound(FRoundRules::PlayingSeconds, 2);
+	TestTrue(TEXT("results"), State->Phase == ERoundPhase::Results);
+	Player->SetActorLocation(FVector(3000, 3000, 100));
+	Player->SetActorLocation(Pickup->GetActorLocation());
+	TestEqual(TEXT("no point on the results, and the score stays"), Player->GetPlayerState()->GetScore(), 1.0f);
+
+	Player->SetActorLocation(FVector(3000, 3000, 100));
+	GameMode->AdvanceRound(FRoundRules::ResultsSeconds, 2);
+	TestEqual(TEXT("a new round starts at zero"), Player->GetPlayerState()->GetScore(), 0.0f);
 	return true;
 }
 
@@ -108,6 +151,7 @@ bool FPickupAuthorityTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	AMultiplayerBaseCharacter* Player = Playing.SpawnPlayer(FVector(3000, 3000, 100));
+	GameMode->AdvanceRound(0.0f, FRoundRules::MinPlayers);
 
 	Pickup->SetRole(ROLE_SimulatedProxy);
 	const FVector Before = Pickup->GetActorLocation();

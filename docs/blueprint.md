@@ -205,13 +205,19 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-6 — Rounds and timer
-- Status: todo
+- Status: done
 - Why: FR-6, FR-5
 - Do: round states waiting, playing and results as a plain C++ rule class driven by the game mode; replicated state and server time left; scores reset on a new round; points only while playing
 - Done when: FR-6.a, FR-6.b and FR-5.d hold; every state change has a rule test
 - Verify: test script; owner: watch one full round with two players
 - Size: M · Model: standard
-- Evidence: —
+- Evidence (2026-12-18):
+  - every state change has a rule test, verified: the `MultiplayerBase.Round.*` tests cover waiting to playing, playing to results, results to playing and results to waiting
+  - FR-5.d verified: `MultiplayerBase.Pickup.PointsOnlyWhilePlaying` (no point while waiting or on the results; a new round starts at zero)
+  - FR-6.a verified: the tests above, and a full round with two players in the running game, owner-reported "All passed" after `docs/owner-guide.md`, "Watch one round"
+  - FR-6.b: `MultiplayerBase.Network.OnlyTheHostGivesPoints` verifies that a joined client is told the round is being played, with time left; both screens changing part and counting together is owner-reported, in the same check
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 15 passed, 0 failed; before the implementation the six new or changed tests failed against stubs
+  - independent check: not required
 
 ### T-7 — Pickup spawning and simultaneous touches
 - Status: todo

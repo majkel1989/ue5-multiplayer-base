@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "Rules/RoundRules.h"
 
 #include "MultiplayerBaseGameMode.generated.h"
 
@@ -20,8 +21,13 @@ public:
 	virtual void SetPlayerDefaults(APawn* PlayerPawn) override;
 	virtual void StartPlay() override;
 
+	virtual void Tick(float DeltaSeconds) override;
+
 	/** Places the prototype's one pickup and listens for who touches it. */
 	AMultiplayerBasePickup* SpawnPickup();
+
+	/** Moves the round on and tells every player where it stands. */
+	void AdvanceRound(float DeltaSeconds, int32 Players);
 
 protected:
 	virtual bool ShouldSpawnAtStartSpot(AController* Player) override;
@@ -29,4 +35,9 @@ protected:
 private:
 	/** The only place a point is given (FR-5). */
 	void HandlePickupTouched(AMultiplayerBasePickup* Pickup, APawn* Pawn);
+
+	void StartRound();
+	void MovePickup(AMultiplayerBasePickup* Pickup);
+
+	FRoundRules Round;
 };
