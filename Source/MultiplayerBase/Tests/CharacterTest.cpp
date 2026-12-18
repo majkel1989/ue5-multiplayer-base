@@ -52,6 +52,9 @@ bool FInputBindingTest::RunTest(const FString& Parameters)
 	// The engine's pitch scale is negative, so Y is flipped here for "mouse up looks up".
 	TestEqual(TEXT("mouse looks"), AxisFor(Input, Input.Look, EKeys::Mouse2D, FVector(1, 1, 0)), FVector(1, -1, 0));
 	TestEqual(TEXT("space jumps"), AxisFor(Input, Input.Jump, EKeys::SpaceBar, Pressed), FVector(1, 0, 0));
+	// FR-11.b and FR-11.c.
+	TestEqual(TEXT("wheel zooms"), AxisFor(Input, Input.Zoom, EKeys::MouseWheelAxis, Pressed), FVector(1, 0, 0));
+	TestEqual(TEXT("V changes the view"), AxisFor(Input, Input.ToggleView, EKeys::V, Pressed), FVector(1, 0, 0));
 	return true;
 }
 

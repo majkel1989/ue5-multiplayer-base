@@ -109,6 +109,17 @@ Build, close the editor, then run `./scripts/play.ps1 -Role host` once and `./sc
 - In the start screen window, join again: the freed place lets you in, at 0 points, with the round's time left.
 - Close the host's window. Every other window returns to the start screen and says `The session ended: lost the connection to the host.`
 
+## Move the camera
+
+Build, close the editor, then run `./scripts/play.ps1 -Role host`, then `./scripts/play.ps1 -Role join`. Click in the window you are trying.
+
+- You start behind your character.
+- Turn the mouse wheel up: the camera comes nearer, and stops before it reaches the character. Turn it down: it goes farther, and stops too.
+- Zoomed out, back up to a wall and turn towards the middle: the camera stays inside the wall.
+- Press V: you see through your character's eyes, without your own body in the way. Turn the wheel: nothing changes.
+- Press V again: you are behind your character at the distance you had before.
+- Throughout, the other window shows your character as before, body and all.
+
 ## Change the match settings
 
 No rebuild is needed. The values are in `Config/DefaultGame.ini`, under `[MultiplayerBase.Match]`; the README lists what each allows.

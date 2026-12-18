@@ -42,7 +42,7 @@ To try it on one machine, after a build, from the project folder, open a window 
 
 `-Role host` and `-Role join` skip the start screen; `-Address` says whom to join, and `-OtherVersion` makes that window a different version, which a host refuses.
 
-Controls: W, A, S, D to move, the mouse to look, Space to jump. Click in a window to give it the mouse; Alt+Tab to get it back; Alt+F4 closes a game window.
+Controls: W, A, S, D to move, the mouse to look, Space to jump, the mouse wheel to move the camera nearer or farther, V to switch between third-person and first-person. Click in a window to give it the mouse; Alt+Tab to get it back; Alt+F4 closes a game window.
 
 ## Match settings
 

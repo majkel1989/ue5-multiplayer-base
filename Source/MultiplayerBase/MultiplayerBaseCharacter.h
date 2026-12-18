@@ -25,7 +25,12 @@ public:
 	/** Called by the host; every copy of the character then moves at this speed, in cm/s (FR-10.a). */
 	void SetRunSpeed(float Speed);
 
+	/** This player's own camera, never sent to the host (FR-11). Positive steps come nearer. */
+	void ZoomCamera(float WheelSteps);
+	void ToggleView();
+
 private:
+	void Zoom(const FInputActionValue& Value);
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 
@@ -41,6 +46,12 @@ private:
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UCameraComponent> Camera;
+
+	/** Where the camera arm starts in third-person, relative to the capsule. */
+	FVector ThirdPersonArmLocation;
+	/** The third-person distance, kept while in first-person. */
+	float CameraDistance;
+	bool bFirstPerson = false;
 
 	UPROPERTY(Transient)
 	FMultiplayerBaseInput Input;

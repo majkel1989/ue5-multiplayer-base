@@ -9,9 +9,9 @@
 - **Lifecycle phase:** 6 Build and verify (phases 1 to 4 approved 2026-12-18; phase 5 is covered by the first task)
 - **Stage:** build
 - **Phase:** n/a (Lite)
-- **Current task:** none; T-1 to T-11 done, 11 of 15 (T-13 to T-15 added at the T-4 playtest)
+- **Current task:** none; T-1 to T-11 and T-13 done, 12 of 15 (T-13 to T-15 added at the T-4 playtest)
 - **Last release:** none yet
-- **Next action:** `/blueprint build` for T-13 — camera distance and first-person toggle (standard tier), in a fresh session
+- **Next action:** `/blueprint build` for T-14 — boost pickups (deep tier), in a fresh session
 
 ## Blueprint
 
@@ -32,6 +32,8 @@ Other documents: the owner's idea brief `docs/idea-brief.md` (input for every pl
 
 ## Recent
 
+- 2026-12-18 — T-13 done: camera zoom, walls and the first-person toggle checked with two players (owner-reported)
+- 2026-12-18 — T-13 code done: mouse-wheel camera distance and V for first-person (build and 35 tests pass); waiting on the owner's check
 - 2026-12-18 — T-11 done: a changed round length applied after a restart, without a rebuild (owner-reported)
 - 2026-12-18 — T-11 code done: the host reads five match settings from `Config/DefaultGame.ini` (build and 33 tests pass); waiting on the owner's check
 - 2026-12-18 — T-10 done: a full game, leaving and the host quitting checked on screen (owner-reported)

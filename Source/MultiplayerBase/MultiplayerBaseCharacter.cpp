@@ -13,6 +13,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
 #include "Net/UnrealNetwork.h"
+#include "Rules/CameraRules.h"
 #include "Rules/MatchSettings.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -51,8 +52,10 @@ AMultiplayerBaseCharacter::AMultiplayerBaseCharacter()
 
 	CameraArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraArm"));
 	CameraArm->SetupAttachment(GetCapsuleComponent());
-	CameraArm->SetRelativeLocation(FVector(0.0f, 0.0f, HalfHeight / 2.0f));
-	CameraArm->TargetArmLength = 400.0f;
+	ThirdPersonArmLocation = FVector(0.0f, 0.0f, HalfHeight / 2.0f);
+	CameraDistance = FCameraRules::DefaultDistance;
+	CameraArm->SetRelativeLocation(ThirdPersonArmLocation);
+	CameraArm->TargetArmLength = CameraDistance;
 	CameraArm->bUsePawnControlRotation = true;
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
@@ -100,6 +103,36 @@ void AMultiplayerBaseCharacter::SetupPlayerInputComponent(UInputComponent* Playe
 	Enhanced->BindAction(Input.Look, ETriggerEvent::Triggered, this, &AMultiplayerBaseCharacter::Look);
 	Enhanced->BindAction(Input.Jump, ETriggerEvent::Started, this, &ACharacter::Jump);
 	Enhanced->BindAction(Input.Jump, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
+	Enhanced->BindAction(Input.Zoom, ETriggerEvent::Triggered, this, &AMultiplayerBaseCharacter::Zoom);
+	Enhanced->BindAction(Input.ToggleView, ETriggerEvent::Started, this, &AMultiplayerBaseCharacter::ToggleView);
+}
+
+void AMultiplayerBaseCharacter::ZoomCamera(float WheelSteps)
+{
+	// In first-person there is no distance to change, and the chosen one must survive the visit.
+	if (!bFirstPerson)
+	{
+		CameraDistance = FCameraRules::Zoom(CameraDistance, WheelSteps);
+		CameraArm->TargetArmLength = CameraDistance;
+	}
+}
+
+void AMultiplayerBaseCharacter::ToggleView()
+{
+	bFirstPerson = !bFirstPerson;
+	CameraArm->TargetArmLength = bFirstPerson ? 0.0f : CameraDistance;
+	CameraArm->SetRelativeLocation(bFirstPerson ? FVector(0.0f, 0.0f, BaseEyeHeight) : ThirdPersonArmLocation);
+
+	// Hidden from this player's own camera only; the other players still see the body.
+	for (UStaticMeshComponent* Shape : TInlineComponentArray<UStaticMeshComponent*>(this))
+	{
+		Shape->SetOwnerNoSee(bFirstPerson);
+	}
+}
+
+void AMultiplayerBaseCharacter::Zoom(const FInputActionValue& Value)
+{
+	ZoomCamera(Value.Get<float>());
 }
 
 void AMultiplayerBaseCharacter::Move(const FInputActionValue& Value)

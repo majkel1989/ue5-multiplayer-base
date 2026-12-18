@@ -24,6 +24,13 @@ struct FMultiplayerBaseInput
 	UPROPERTY()
 	TObjectPtr<UInputAction> Jump;
 
+	/** Positive is the wheel turned up. */
+	UPROPERTY()
+	TObjectPtr<UInputAction> Zoom;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> ToggleView;
+
 	UPROPERTY()
 	TObjectPtr<UInputMappingContext> Context;
 

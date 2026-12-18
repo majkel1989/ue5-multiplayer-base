@@ -35,6 +35,8 @@ FMultiplayerBaseInput FMultiplayerBaseInput::Create(UObject* Outer)
 	Input.Move = NewAction(Outer, EInputActionValueType::Axis2D);
 	Input.Look = NewAction(Outer, EInputActionValueType::Axis2D);
 	Input.Jump = NewAction(Outer, EInputActionValueType::Boolean);
+	Input.Zoom = NewAction(Outer, EInputActionValueType::Axis1D);
+	Input.ToggleView = NewAction(Outer, EInputActionValueType::Boolean);
 	Input.Context = NewObject<UInputMappingContext>(Outer);
 
 	MapMoveKey(Input.Context, Input.Move, EKeys::W, true, false);
@@ -49,5 +51,7 @@ FMultiplayerBaseInput FMultiplayerBaseInput::Create(UObject* Outer)
 	Input.Context->MapKey(Input.Look, EKeys::Mouse2D).Modifiers.Add(FlipY);
 
 	Input.Context->MapKey(Input.Jump, EKeys::SpaceBar);
+	Input.Context->MapKey(Input.Zoom, EKeys::MouseWheelAxis);
+	Input.Context->MapKey(Input.ToggleView, EKeys::V);
 	return Input;
 }

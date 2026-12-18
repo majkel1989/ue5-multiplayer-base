@@ -299,13 +299,18 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-13 — Camera distance and first-person toggle
-- Status: todo
+- Status: done
 - Why: FR-11 (added at the T-4 playtest)
 - Do: mouse wheel changes the spring arm length between a minimum and a maximum (starting numbers 150 cm to 600 cm, default 400 cm); one key (V) toggles first-person, hiding the player's own body from their own camera only; both are input on the player's own machine and nothing is sent to the host; the clamping is a small rule with a test
 - Done when: FR-11.a, FR-11.b and FR-11.c hold; zoom clamping has a test
 - Verify: test script; owner: zoom in and out, toggle the view, and check the other player sees no change
 - Size: S · Model: standard
-- Evidence: —
+- Evidence (2026-12-18):
+  - zoom clamping has a test, verified: `MultiplayerBase.Camera.ZoomStaysInLimits`
+  - FR-11.a, FR-11.b, FR-11.c verified in tests: `MultiplayerBase.Camera.ViewToggles` (starts third-person, wheel, toggle there and back, own body hidden from its own camera only) and `.Input.KeyboardAndMouse` (wheel and V); the three failed before the implementation
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 35 passed, 0 failed
+  - on screen (zoom, walls, first-person view, the other player sees no change), verified: owner-reported "All passed" after `docs/owner-guide.md`, "Move the camera"
+  - independent check: not required
 
 ### T-14 — Boost pickups
 - Status: todo
