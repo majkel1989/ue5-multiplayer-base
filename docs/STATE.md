@@ -28,10 +28,11 @@ Other documents: the owner's idea brief `docs/idea-brief.md` (input for every pl
 ## Waiting on the owner
 
 - Q-1 camera view — at the prototype playtest, blocks nothing before T-4
-- Q-2 GitHub remote and Q-3 internet play — block nothing now
+- Q-3 internet play — blocks nothing now
 
 ## Recent
 
+- 2026-12-18 — Private GitHub repository created and `main` pushed; Q-2 answered
 - 2026-12-18 — T-1 done: the empty project builds and its one test passes from the command line; A-1 confirmed
 - 2026-12-18 — Profile and Lite plan approved by the owner; track Lite confirmed
 - 2026-12-18 — Profile and Lite plan drafted from the idea brief; engine 5.9.0 found installed

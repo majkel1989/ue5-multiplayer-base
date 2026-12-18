@@ -14,7 +14,7 @@ A small multiplayer game base in Unreal Engine 5, written in C++: two to four pl
 - Uses Claude Code through: desktop app on Windows 11, PowerShell 5.1 as the main shell, Git Bash available
 - Languages: conversation in English, documents in English, code and commit messages in English
 - Commit policy: ask before each commit; never push, force-push or delete branches without asking
-- Pull requests: off (no git repository or GitHub remote yet)
+- Pull requests: off (private GitHub remote since 2026-12-18)
 - Engineering conventions: Conventional Commits; short-lived branches instead of committing non-trivial work to main; strict typing; tests with every behaviour change; cross-platform scripts; new repositories get `.gitattributes` with `* text=auto eol=lf`; no hard-coded user paths. For a game, test-first covers little of what lives in the editor, so verification adds a playtest gate and a two-client network test (owner said).
 - Technology preferences: Unreal Engine 5 with C++ gameplay code (owner named both); engine 5.9.0 as installed; a blank C++ project with basic shapes, not a template (both chosen 2026-12-18). Projects live under `D:\Projects\AI\`.
 - Constraints: budget none, free tools only (owner said 2026-12-18) · deadline none (assumed) · platform Windows PC, keyboard and mouse (assumed) · hosting none, one player hosts and the others join by address (owner said) · privacy nothing kept beyond a session (assumed) · accessibility readable text, no colour-only signals (assumed)

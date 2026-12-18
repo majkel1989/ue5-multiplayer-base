@@ -104,7 +104,7 @@ Requirements after the prototype playtest may change: that is what the prototype
 - **D-6** The established replication and character movement systems, not Iris or Mover (Recommended) — the most documented path for a first game project. Checked in T-1 (2026-12-18): Iris is off by default in the 5.9.0 source (`IrisConfig.cpp`); pinned off in `Config/DefaultEngine.ini` and the Iris plugin is disabled.
 - **D-7** Rule logic in plain C++ classes apart from engine classes (Recommended) — so it can be tested in milliseconds without a world; the same idea as keeping domain logic apart from infrastructure.
 - **D-8** No spending and nothing sold (Owner decides; decided 2026-12-18) — free engine licence, Visual Studio Community, Git. Anything that would cost money is brought to the owner first. Source: https://www.unrealengine.com/en-US/faq (checked 2026-12-18).
-- **D-9** Ask before each commit, never push without asking, pull requests off (Owner decides; from the owner's standing answers) — the repository is local only (Q-2).
+- **D-9** Ask before each commit, never push without asking, pull requests off (Owner decides; from the owner's standing answers) — the repository has a private GitHub remote (Q-2).
 
 - **A-1** The installed 5.9.0 builds a C++ project with the installed Visual Studio. Validated in T-1 by building an empty project. If wrong: install the toolset Epic lists, or fall back to 5.8 under D-2. State: confirmed 2026-12-18 (Visual Studio 2022, toolset 14.44)
 - **A-2** An installed (launcher) engine build can host a listen server that others join by address; only a dedicated server needs a source build. Common knowledge, not confirmed on an Epic page. Validated in T-2. State: open
@@ -116,7 +116,7 @@ Requirements after the prototype playtest may change: that is what the prototype
 - **A-8** The few binary files (one map, a handful of assets) can live in plain git without large-file storage. Validated by their size once they exist: T-1 created none, so this moves to T-2 (the first map). State: open
 
 - **Q-1** Third-person or top-down camera? Owner decides, at the prototype playtest. Default: third-person. Blocks nothing before T-4. State: open
-- **Q-2** Should the repository get a GitHub remote? Owner decides. Default: local only, pull requests off. Blocks nothing. State: open
+- **Q-2** Should the repository get a GitHub remote? Owner decides. Default: local only, pull requests off. Blocks nothing. State: answered 2026-12-18: a private GitHub repository `ue5-multiplayer-base`; pull requests stay off
 - **Q-3** For play outside the local network: port forwarding or a VPN? Owner decides. Default: the final playtest runs on one local network. Blocks only an internet playtest in T-12. State: open
 
 ## Tasks
