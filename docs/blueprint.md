@@ -1,0 +1,245 @@
+# UE5 multiplayer base — blueprint
+
+Status: approved 2026-12-18 · Updated: 2026-12-18 · Track: Lite
+
+## In short
+
+A minimal multiplayer game in Unreal Engine 5.9 and C++ that later games can start from. One player hosts, up to three others join by typing the host's address, everyone runs around a small grey map collecting pickups, and the highest score when the timer ends wins. The host's game decides everything that counts; the other players' games only send input and display what the host reports. A playable prototype is built and played first, and the rules are confirmed after that.
+
+## Goals
+
+- **G-1** A full round works for every player at once — how we will know: four players complete a round and all four screens show the same scores and the same winner, checked at the final playtest.
+- **G-2** The host decides, provably — how we will know: an automated two-client test in which a client cannot gain a point the host did not award passes on every change to scoring.
+- **G-3** The owner can build on it — how we will know: after reading the README the owner can say where the host decides and where clients only display, and can change a match setting without recompiling; checked at handover.
+
+## Requirements
+
+Requirements after the prototype playtest may change: that is what the prototype is for. A change is recorded here with its date.
+
+### FR-1 — Host a session
+- Priority: Must · Goal: G-1
+- Done when: FR-1.a choosing Host on the start screen loads the map and the host can move while waiting · FR-1.b the screen shows the address and port to give to the others
+- Watch out for: a firewall blocking the port; the README says what to allow
+
+### FR-2 — Join a session by address
+- Priority: Must · Goal: G-1
+- Done when: FR-2.a typing the host's address and choosing Join puts the player on the map and on the scoreboard · FR-2.b a wrong address, a host that is not running, a full session and a different game version each give a message that says which, and return to the start screen
+- Watch out for: an empty or malformed address; a join attempt that never answers must time out
+
+### FR-3 — Four-player limit
+- Priority: Must · Goal: G-1
+- Done when: FR-3.a a fifth player is refused with a "session full" message · FR-3.b the four players already in are not disturbed
+- Watch out for: a place freed by a leaving player can be taken again
+
+### FR-4 — Move and see each other
+- Priority: Must · Goal: G-1
+- Done when: FR-4.a each player controls a placeholder character with keyboard and mouse (move, look, jump) · FR-4.b every player sees the others move without visible stutter on a local network · FR-4.c a player's own movement responds without visible delay
+- Watch out for: two players spawning on the same spot
+
+### FR-5 — Pickups give points, decided by the host
+- Priority: Must · Goal: G-2
+- Done when: FR-5.a touching a pickup gives one point and the pickup reappears elsewhere · FR-5.b when two players touch the same pickup in the same moment, exactly one scores · FR-5.c a client cannot change its own score: only the host's game awards points · FR-5.d pickups give no points outside the playing part of a round
+- Watch out for: a player on a slow connection seeing a pickup the host has already given away
+
+### FR-6 — Timed rounds
+- Priority: Must · Goal: G-1
+- Done when: FR-6.a the game waits until at least two players are in, then plays a timed round, shows the results, and starts a new round with scores reset · FR-6.b every player is in the same part of the round at the same time
+- Watch out for: the player count dropping below two during a round (the round goes on; see FR-9)
+
+### FR-7 — Scoreboard and timer
+- Priority: Must · Goal: G-1
+- Done when: FR-7.a every player sees every player's score and the time left · FR-7.b the values on different screens agree within a moment
+- Watch out for: a timer that drifts between machines; clients show the host's time, they do not count on their own
+
+### FR-8 — Winner
+- Priority: Must · Goal: G-1
+- Done when: FR-8.a at the end of a round every player sees who won · FR-8.b a tie is shown as a tie between the tied players
+- Watch out for: a winner who left before the round ended
+
+### FR-9 — Leaving and joining mid-round
+- Priority: Must · Goal: G-1
+- Done when: FR-9.a when a client leaves or loses the connection the others play on and the scoreboard shows the player left · FR-9.b a player who joins mid-round starts at zero and plays the rest of the round · FR-9.c when the host quits, every client is told the session ended and returns to the start screen instead of hanging
+- Watch out for: this is the first candidate to cut if the first version must shrink (the mid-round join only)
+
+### FR-10 — Match settings without recompiling
+- Priority: Should · Goal: G-3
+- Done when: FR-10.a round length, number of pickups, points per pickup and the player limit are read from a config file · FR-10.b a missing or out-of-range value falls back to its default with a line in the log
+- Watch out for: clients with a different config; only the host's values count
+
+## Not doing
+
+- Advanced visual or sound effects, and final art: the owner asked for placeholder assets and no advanced effects.
+- Accounts, friends lists, matchmaking, session browsing, voice chat: joining is by address among people who know each other.
+- A dedicated server: one of the players hosts.
+- Saving anything between sessions.
+- AI opponents and single-player.
+- Cheat protection beyond the host deciding the score.
+- Gamepad, consoles, mobile, Mac, Linux, store publishing.
+- Other scoring rules (holding a zone, tag): revisited only if the playtest says pickups alone are not fun.
+
+## Approach
+
+**Game design.** Core loop: see a pickup, reach it before the others, score, look for the next one, until the timer ends. Starting numbers, to be tuned at the prototype playtest: rounds of three minutes, five pickups on the map at once, one point each. Controls: keyboard and mouse, move, look, jump, one key for the scoreboard, one way back to the start screen. The camera view is open (Q-1).
+
+**Authority model.** The host's game is the server (a "listen server": it plays and serves at once). Only the server admits players, places pickups, decides who touched a pickup first, awards points, runs the timer, moves the round from waiting to playing to results, and names the winner. Clients send movement input and display replicated state. Nothing a client sends can set a score.
+
+**Structure.** One blank C++ project and one game module (D-3), on the engine's standard gameplay classes, each used for what the engine designed it for: the game mode exists only on the server and holds the rules; the game state replicates the round and the timer to everyone; each player state replicates one player's score; the pickup is a replicated actor whose touch is handled on the server only; the character uses the engine's built-in movement with its client-side prediction. The decisions that need no engine at all (the round's state changes, who wins, ties, validating settings) live in plain C++ classes so they can be tested without starting a world. Screens (start screen, scoreboard, results) are written in C++. The map is a floor, a few walls, player starts and pickup spots made from the engine's basic shapes. Engine version and plugins are pinned in the project file in the first task (D-2).
+
+**How it is built.** The engine is found through its registry entry or an environment variable, never a hard-coded user path. Building and testing go through two small scripts that call the engine's own build tool and its automation test runner from the command line; their exact flags are confirmed in the first task. A test is written for each checkable "Done when" item that needs no screen: rule logic as plain automation tests, the authority rule as a two-client network test (A-3). What only eyes can judge (smooth movement, readable screens, fun) is checked at the two playtest gates and recorded as evidence. Formatting follows a `.clang-format` matching Epic's coding standard, and the code follows Epic's naming conventions so that it reads like engine code.
+
+## Risks
+
+- The two-client test may not run unattended from the command line (A-3). Reduced by trying it early, right after the prototype, with a scripted two-instance run and a written manual check as fallbacks.
+- The installed 5.9.0 may be a preview build, or its compiler requirements may not match the installed Visual Studio (A-1). Reduced by building an empty project first, before anything depends on it. Unverified note from Epic's setup page: for 5.9 the compiler toolset 14.51 is listed as not supported.
+- Claude cannot see or operate the editor, so editor-only steps and "does it feel right" depend on the owner (A-4). Reduced by keeping almost everything in C++ and config, and by short written steps with what the owner should see.
+- Something works in the editor's play mode and fails between two separately started game instances. Reduced by the final playtest using a packaged build on separate machines.
+
+## Decisions, assumptions, questions
+
+- **D-1** Track Lite, tailored for a game: prototype before final requirements, game design in place of UX, two playtest gates and a two-client network test, engine pinned first (Recommended; confirmed by the owner 2026-12-18) — only the owner and people they know, no data, no money. Revisit when: a public release, accounts or sales.
+- **D-2** Engine: the installed Unreal Engine 5.9.0 (Owner decides; decided 2026-12-18) — nothing to download and work can start at once. Alternative: 5.8, the release Epic's pages confirm as stable (released 2026-06-23), if 5.9.0 proves to be a preview or misbehaves. Sources: local `Engine/Build/Build.version`; https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-8-release-notes (checked 2026-12-18).
+- **D-3** A blank C++ project with basic shapes (Owner decides; decided 2026-12-18) — everything in the repository is ours and explainable, and nothing has to be stripped out by a later game. Alternatives: the Third Person template (faster to a moving mannequin, brings template assets); the newer Mover and Iris systems (less documented, status in this version unverified). Switch when: the character and camera cost more than a session at the prototype.
+- **D-4** One player hosts and plays, the others join by address; no online platform, no dedicated server (Owner decides; decided 2026-12-18) — no accounts, no outside service, no cost. Consequence: play over the internet needs port forwarding or a VPN (Q-3), and the session ends when the host quits.
+- **D-5** The host's game is the only authority for admission, pickups, points, timer, round state and winner (Recommended, and the owner asked for the authority model to be stated) — it is the engine's normal model and makes FR-5.c hold by construction.
+- **D-6** The established replication and character movement systems, not Iris or Mover (Recommended) — the most documented path for a first game project. Whether Iris is on by default in 5.9 is unverified; the first task checks and pins the setting.
+- **D-7** Rule logic in plain C++ classes apart from engine classes (Recommended) — so it can be tested in milliseconds without a world; the same idea as keeping domain logic apart from infrastructure.
+- **D-8** No spending and nothing sold (Owner decides; decided 2026-12-18) — free engine licence, Visual Studio Community, Git. Anything that would cost money is brought to the owner first. Source: https://www.unrealengine.com/en-US/faq (checked 2026-12-18).
+- **D-9** Ask before each commit, never push without asking, pull requests off (Owner decides; from the owner's standing answers) — the repository is local only (Q-2).
+
+- **A-1** The installed 5.9.0 builds a C++ project with the installed Visual Studio. Validated in T-1 by building an empty project. If wrong: install the toolset Epic lists, or fall back to 5.8 under D-2. State: open
+- **A-2** An installed (launcher) engine build can host a listen server that others join by address; only a dedicated server needs a source build. Common knowledge, not confirmed on an Epic page. Validated in T-2. State: open
+- **A-3** The engine's test tooling can start a server and a client and run a test against them unattended from the command line (Epic documents an editor-only network test fixture in its CQTest framework; headless use is unverified). Validated in T-5. If wrong: a script starts two game instances and checks their logs, or the check becomes a written manual step at each scoring change. State: open
+- **A-4** The owner does the editor-only steps (map, pressing Play, playtests) from written instructions. Validated in T-2. If wrong: more is built from code. State: open
+- **A-5** Windows PC with keyboard and mouse is enough for everyone who will play. Validated at T-4 by asking the playtesters. State: open
+- **A-6** A player who joins mid-round is let in at zero points. Validated at the final playtest. If unwanted: late joiners wait for the next round. State: open
+- **A-7** Friends can run a packaged build made with the installed engine without installing the engine. Validated in T-12. State: open
+- **A-8** The few binary files (one map, a handful of assets) can live in plain git without large-file storage. Validated in T-1 by their size. State: open
+
+- **Q-1** Third-person or top-down camera? Owner decides, at the prototype playtest. Default: third-person. Blocks nothing before T-4. State: open
+- **Q-2** Should the repository get a GitHub remote? Owner decides. Default: local only, pull requests off. Blocks nothing. State: open
+- **Q-3** For play outside the local network: port forwarding or a VPN? Owner decides. Default: the final playtest runs on one local network. Blocks only an internet playtest in T-12. State: open
+
+## Tasks
+
+The first four tasks are the prototype. T-4 is a gate: nothing after it is built until the owner has played.
+
+### T-1 — Empty project that builds and tests from the command line
+- Status: todo
+- Why: enabler — everything else needs a pinned, building project; settles A-1 and A-8
+- Do: initialise git with `.gitignore` and `.gitattributes`; create a blank C++ project pinned to 5.9 with its plugins listed explicitly; check and pin the replication system setting (D-6); add the build script and the test script with one trivial passing test; add `.clang-format`; write a short `CLAUDE.md` and README with the commands
+- Done when: the build script exits 0 on a clean checkout; the test script runs the trivial test and reports it passed; no file contains a user-specific path
+- Verify: run both scripts; search the repository for the user folder name
+- Size: M · Model: standard
+- Evidence: —
+
+### T-2 — Prototype: two players move on a grey map
+- Status: todo
+- Why: FR-4; settles A-2 and A-4
+- Do: placeholder character with move, look and jump; a grey map with a floor, walls and player starts (the owner's editor steps, written out); spread spawn points
+- Done when: FR-4.a holds; with two players in one session each sees the other move; two players never spawn on the same spot
+- Verify: build and test scripts; owner: start two players from the editor and from two separately started instances, and say what they see
+- Size: M · Model: standard
+- Evidence: —
+
+### T-3 — Prototype: a pickup gives a point on the host
+- Status: todo
+- Why: FR-5
+- Do: one replicated pickup that the server awards and moves; a replicated score per player; scores shown as plain text on screen
+- Done when: FR-5.a holds with two players; both screens show the same scores; the award code runs on the server only
+- Verify: test script (award logic); owner: two players, collect a few, compare both screens
+- Size: M · Model: standard
+- Evidence: —
+
+### T-4 — Prototype playtest gate
+- Status: todo
+- Why: G-1; settles Q-1 and A-5
+- Do: Owner: play the prototype with at least one other player or a second instance for ten minutes; answer three things: is chasing pickups worth a second go, which camera view, which numbers feel off
+- Done when: the owner's answers are recorded; Q-1 is answered; the requirements above are confirmed or changed with the date
+- Verify: the record in this file
+- Size: S · Model: deep
+- Evidence: —
+
+### T-5 — Two-client network test
+- Status: todo
+- Why: FR-5, G-2; settles A-3
+- Do: an automated test that starts a server and a client, lets a pickup be awarded, and asserts that the score changes only through the server and reaches the client; if the unattended route does not work, take the fallback named in A-3 and record it
+- Done when: FR-5.c is covered by a test that fails when the award is moved to the client; the test runs from the test script
+- Verify: test script; break the rule on purpose once and see the test fail
+- Size: M · Model: deep
+- Evidence: —
+
+### T-6 — Rounds and timer
+- Status: todo
+- Why: FR-6, FR-5
+- Do: round states waiting, playing and results as a plain C++ rule class driven by the game mode; replicated state and server time left; scores reset on a new round; points only while playing
+- Done when: FR-6.a, FR-6.b and FR-5.d hold; every state change has a rule test
+- Verify: test script; owner: watch one full round with two players
+- Size: M · Model: standard
+- Evidence: —
+
+### T-7 — Pickup spawning and simultaneous touches
+- Status: todo
+- Why: FR-5
+- Do: several pickups at once on marked spots; a collected pickup reappears on a free spot; one winner when two players touch at once
+- Done when: FR-5.a and FR-5.b hold; a test covers two touches in the same frame
+- Verify: test script; owner: two players run into one pickup together
+- Size: S · Model: standard
+- Evidence: —
+
+### T-8 — Scoreboard, timer and winner on screen
+- Status: todo
+- Why: FR-7, FR-8
+- Do: scoreboard and timer during play, results with the winner or the tie; winner and tie logic as a rule class
+- Done when: FR-7.a, FR-7.b, FR-8.a and FR-8.b hold; ties and a departed leader have rule tests
+- Verify: test script; owner: compare two screens during and after a round
+- Size: M · Model: standard
+- Evidence: —
+
+### T-9 — Start screen: host and join by address
+- Status: todo
+- Why: FR-1, FR-2
+- Do: start screen with Host and Join; address entry with validation; the host sees its address and port; a message for each join failure and a return to the start screen
+- Done when: FR-1.a, FR-1.b, FR-2.a and FR-2.b hold; address validation has tests
+- Verify: test script; owner: host and join between two instances, then try a wrong address and a stopped host
+- Size: M · Model: standard
+- Evidence: —
+
+### T-10 — Player limit, leaving, late joining, host quitting
+- Status: todo
+- Why: FR-3, FR-9
+- Do: refuse the fifth player on the server with a reason the client shows; mark a departed player on the scoreboard; late joiners start at zero; clients return to the start screen with a message when the host is gone
+- Done when: FR-3.a, FR-3.b, FR-9.a, FR-9.b and FR-9.c hold
+- Verify: test script (admission rule); owner: five instances on one machine, then quit a client, then quit the host
+- Size: M · Model: standard
+- Evidence: —
+
+### T-11 — Match settings in a config file
+- Status: todo
+- Why: FR-10
+- Do: read round length, pickup count, points per pickup and player limit from config on the host; validate with defaults; note them in the README
+- Done when: FR-10.a and FR-10.b hold; validation has tests
+- Verify: test script; owner: change the round length in the file, restart, see it apply without a rebuild
+- Size: S · Model: standard
+- Evidence: —
+
+### T-12 — Final playtest gate with a packaged build
+- Status: todo
+- Why: G-1, G-3; settles A-6 and A-7
+- Do: package the game; finish the README (build, host, join, firewall, where the host decides, how to extend); Owner: play full rounds with up to three others on separate machines and work through the checklist in "Checks"
+- Done when: the checklist is filled in with what was seen; anything that failed is a new task or a recorded decision
+- Verify: the filled-in checklist in this file
+- Size: M · Model: standard
+- Evidence: —
+
+## Checks
+
+- Automated, on every change: the build script, then the test script (rule tests and the two-client network test). Both must pass before a task is called done.
+- Prototype playtest (T-4): two players; is it worth a second go, camera view, numbers.
+- Final playtest (T-12), packaged build, separate machines, ideally four players:
+  - Everyone joins by address; a fifth is refused.
+  - One full round: all screens show the same scores, the same time and the same winner.
+  - Two players run into one pickup together: one scores.
+  - A client quits mid-round: the others play on. The host quits: everyone is returned to the start screen with a message.
+  - Movement looks smooth for everyone.
+  - At least two of three playtesters would play a second round. A weak answer is a reason to adjust the rules, not a failure of the base.
+- Handover: the owner explains where the host decides, and changes one match setting without a rebuild.
