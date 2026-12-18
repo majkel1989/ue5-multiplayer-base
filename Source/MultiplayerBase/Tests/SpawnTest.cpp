@@ -18,11 +18,11 @@ bool FSpawnChoiceTest::RunTest(const FString& Parameters)
 	const TArray<FVector> Starts = {
 		FVector(0, 0, 0), FVector(100, 0, 0), FVector(1000, 0, 0), FVector(500, 0, 0)};
 
-	TestEqual(TEXT("no starts"), FSpawnRules::ChooseStart({}, {}), static_cast<int32>(INDEX_NONE));
-	TestEqual(TEXT("nobody in yet"), FSpawnRules::ChooseStart(Starts, {}), 0);
-	TestEqual(TEXT("one player at the first start"), FSpawnRules::ChooseStart(Starts, {Starts[0]}), 2);
-	TestEqual(TEXT("players at both ends"), FSpawnRules::ChooseStart(Starts, {Starts[0], Starts[2]}), 3);
-	TestEqual(TEXT("one start left"), FSpawnRules::ChooseStart(Starts, {Starts[0], Starts[2], Starts[3]}), 1);
+	TestEqual(TEXT("no starts"), FSpawnRules::ChooseFarthest({}, {}), static_cast<int32>(INDEX_NONE));
+	TestEqual(TEXT("nobody in yet"), FSpawnRules::ChooseFarthest(Starts, {}), 0);
+	TestEqual(TEXT("one player at the first start"), FSpawnRules::ChooseFarthest(Starts, {Starts[0]}), 2);
+	TestEqual(TEXT("players at both ends"), FSpawnRules::ChooseFarthest(Starts, {Starts[0], Starts[2]}), 3);
+	TestEqual(TEXT("one start left"), FSpawnRules::ChooseFarthest(Starts, {Starts[0], Starts[2], Starts[3]}), 1);
 	return true;
 }
 

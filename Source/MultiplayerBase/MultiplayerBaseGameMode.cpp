@@ -2,13 +2,24 @@
 
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
+#include "GameFramework/PlayerState.h"
 #include "MultiplayerBase.h"
 #include "MultiplayerBaseCharacter.h"
+#include "MultiplayerBaseHUD.h"
+#include "MultiplayerBasePickup.h"
 #include "Rules/SpawnRules.h"
+
+namespace
+{
+	/** Where the pickup can lie on the grey map. Marked spots on the map replace these in T-7. */
+	const FVector PickupSpots[] = {
+		FVector(0, 0, 80), FVector(800, 0, 80), FVector(-800, 0, 80), FVector(0, 800, 80), FVector(0, -800, 80)};
+} // namespace
 
 AMultiplayerBaseGameMode::AMultiplayerBaseGameMode()
 {
 	DefaultPawnClass = AMultiplayerBaseCharacter::StaticClass();
+	HUDClass = AMultiplayerBaseHUD::StaticClass();
 }
 
 AActor* AMultiplayerBaseGameMode::ChoosePlayerStart_Implementation(AController* Player)
@@ -27,7 +38,7 @@ AActor* AMultiplayerBaseGameMode::ChoosePlayerStart_Implementation(AController* 
 		PlayerLocations.Add(It->GetActorLocation());
 	}
 
-	const int32 Chosen = FSpawnRules::ChooseStart(StartLocations, PlayerLocations);
+	const int32 Chosen = FSpawnRules::ChooseFarthest(StartLocations, PlayerLocations);
 	return Starts.IsValidIndex(Chosen) ? Starts[Chosen] : Super::ChoosePlayerStart_Implementation(Player);
 }
 
@@ -43,4 +54,41 @@ void AMultiplayerBaseGameMode::SetPlayerDefaults(APawn* PlayerPawn)
 
 	UE_LOG(LogMultiplayerBase, Log, TEXT("Spawned %s at %s"), *PlayerPawn->GetName(),
 		*PlayerPawn->GetActorLocation().ToCompactString());
+}
+
+void AMultiplayerBaseGameMode::StartPlay()
+{
+	Super::StartPlay();
+	SpawnPickup();
+}
+
+AMultiplayerBasePickup* AMultiplayerBaseGameMode::SpawnPickup()
+{
+	AMultiplayerBasePickup* Pickup =
+		GetWorld()->SpawnActor<AMultiplayerBasePickup>(PickupSpots[0], FRotator::ZeroRotator);
+	if (Pickup)
+	{
+		Pickup->OnTouched.AddUObject(this, &AMultiplayerBaseGameMode::HandlePickupTouched);
+	}
+	return Pickup;
+}
+
+void AMultiplayerBaseGameMode::HandlePickupTouched(AMultiplayerBasePickup* Pickup, APawn* Pawn)
+{
+	APlayerState* Scorer = Pawn->GetPlayerState();
+	if (!Scorer)
+	{
+		return;
+	}
+	Scorer->SetScore(Scorer->GetScore() + 1.0f);
+	UE_LOG(LogMultiplayerBase, Log, TEXT("%s collected the pickup, score %d"), *Pawn->GetName(),
+		FMath::RoundToInt32(Scorer->GetScore()));
+
+	// Away from every player and from where it was, so that it is never collected again on arrival.
+	TArray<FVector> Occupied = {Pickup->GetActorLocation()};
+	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
+	{
+		Occupied.Add(It->GetActorLocation());
+	}
+	Pickup->SetActorLocation(PickupSpots[FSpawnRules::ChooseFarthest(PickupSpots, Occupied)]);
 }

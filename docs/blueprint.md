@@ -151,16 +151,21 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-3 — Prototype: a pickup gives a point on the host
-- Status: todo
+- Status: done
 - Why: FR-5
 - Do: one replicated pickup that the server awards and moves; a replicated score per player; scores shown as plain text on screen
 - Done when: FR-5.a holds with two players; both screens show the same scores; the award code runs on the server only
 - Verify: test script (award logic); owner: two players, collect a few, compare both screens
 - Size: M · Model: standard
-- Evidence: —
+- Evidence (2026-12-18):
+  - FR-5.a with two players, verified: owner-reported "All passed" after `docs/owner-guide.md`, "Collect pickups"; `MultiplayerBase.Pickup.TouchScoresAndMoves` passes in a test world
+  - both screens show the same scores, verified: owner-reported, in the same check; `MultiplayerBase.Score.LinesInJoiningOrder` covers the listing order only
+  - award code runs on the server only, verified: the game mode gives the point and exists only on the host, the pickup reports a touch only where it has authority, and `MultiplayerBase.Pickup.ClientCopyDoesNotAward` passes; the two-machine proof is T-5
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 9 passed, 0 failed; the three pickup and score tests written first failed against stubs
+  - independent check: not required
 
 ### T-4 — Prototype playtest gate
-- Status: todo
+- Status: in progress
 - Why: G-1; settles Q-1 and A-5
 - Do: Owner: play the prototype with at least one other player or a second instance for ten minutes; answer three things: is chasing pickups worth a second go, which camera view, which numbers feel off
 - Done when: the owner's answers are recorded; Q-1 is answered; the requirements above are confirmed or changed with the date

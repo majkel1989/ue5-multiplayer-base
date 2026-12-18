@@ -1,15 +1,15 @@
 #include "Rules/SpawnRules.h"
 
-int32 FSpawnRules::ChooseStart(TConstArrayView<FVector> Starts, TConstArrayView<FVector> Players)
+int32 FSpawnRules::ChooseFarthest(TConstArrayView<FVector> Spots, TConstArrayView<FVector> Occupied)
 {
 	int32 Best = INDEX_NONE;
 	double BestClearance = -1.0;
-	for (int32 Index = 0; Index < Starts.Num(); ++Index)
+	for (int32 Index = 0; Index < Spots.Num(); ++Index)
 	{
 		double Clearance = TNumericLimits<double>::Max();
-		for (const FVector& Player : Players)
+		for (const FVector& Location : Occupied)
 		{
-			Clearance = FMath::Min(Clearance, FVector::DistSquared(Starts[Index], Player));
+			Clearance = FMath::Min(Clearance, FVector::DistSquared(Spots[Index], Location));
 		}
 
 		if (Clearance > BestClearance)

@@ -47,3 +47,12 @@ What you should see, both ways:
 - The two players start in different corners.
 - W, A, S, D move, the mouse looks around (mouse up looks up), Space jumps.
 - When one player moves or jumps, the other window shows it smoothly.
+
+## Collect pickups
+
+With the same two players:
+
+- A sphere lies in the middle of the map, and both windows show it in the same place.
+- The top left lists `Player 1: 0` and `Player 2: 0`; your own line ends in `(you)`.
+- Walk into the sphere. Your score goes up by one in both windows, and the sphere jumps to another spot.
+- Collect a few with each player. Both windows always show the same numbers and the same sphere position.
