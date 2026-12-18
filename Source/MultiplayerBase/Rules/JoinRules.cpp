@@ -1,0 +1,158 @@
+#include "Rules/JoinRules.h"
+
+namespace
+{
+	bool IsDigits(const FString& Text, int32 MaxLength)
+	{
+		if (Text.IsEmpty() || Text.Len() > MaxLength)
+		{
+			return false;
+		}
+		for (const TCHAR Char : Text)
+		{
+			if (!FChar::IsDigit(Char))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	bool IsHost(const FString& Host)
+	{
+		TArray<FString> Labels;
+		Host.ParseIntoArray(Labels, TEXT("."), false);
+		// A bare word would be read as a map or a protocol, and "x.umap" as a map file.
+		if (Labels.Num() < 2 || Host.Len() > 253 || Labels.Last() == TEXT("umap"))
+		{
+			return false;
+		}
+
+		bool bAllNumbers = true;
+		for (const FString& Label : Labels)
+		{
+			if (Label.IsEmpty() || Label.Len() > 63 || Label.StartsWith(TEXT("-")) || Label.EndsWith(TEXT("-")))
+			{
+				return false;
+			}
+			for (const TCHAR Char : Label)
+			{
+				if (!(Char < 128 && (FChar::IsAlnum(Char) || Char == TEXT('-'))))
+				{
+					return false;
+				}
+			}
+			bAllNumbers &= IsDigits(Label, Label.Len());
+		}
+
+		if (!bAllNumbers)
+		{
+			return true;
+		}
+		// Only numbers: it has to be a whole IPv4 address.
+		if (Labels.Num() != 4)
+		{
+			return false;
+		}
+		for (const FString& Label : Labels)
+		{
+			if (!IsDigits(Label, 3) || FCString::Atoi(*Label) > 255)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+} // namespace
+
+bool FJoinRules::ParseAddress(const FString& Typed, FString& OutAddress)
+{
+	FString Host = Typed.TrimStartAndEnd();
+	int32 Port = DefaultPort;
+
+	FString Left;
+	FString Right;
+	if (Host.Split(TEXT(":"), &Left, &Right))
+	{
+		// A second colon fails the digit check.
+		if (!IsDigits(Right, 5))
+		{
+			return false;
+		}
+		Host = Left;
+		Port = FCString::Atoi(*Right);
+	}
+
+	if (Host.Equals(TEXT("localhost"), ESearchCase::IgnoreCase))
+	{
+		Host = TEXT("127.0.0.1");
+	}
+	if (Port < 1 || Port > 65535 || !IsHost(Host))
+	{
+		return false;
+	}
+	OutAddress = FString::Printf(TEXT("%s:%d"), *Host, Port);
+	return true;
+}
+
+FString FJoinRules::FailureMessage(
+	ENetworkFailure::Type Type, const FString& Error, bool bJoining, const FString& Address)
+{
+	if (Type == ENetworkFailure::OutdatedClient || Type == ENetworkFailure::OutdatedServer)
+	{
+		return TEXT("The host runs a different version of the game.");
+	}
+	// What AGameSession::ApproveLogin answers when every place is taken.
+	if (Error == TEXT("Server full."))
+	{
+		return TEXT("The session is full.");
+	}
+	if (bJoining)
+	{
+		// A wrong address and a host that is not running look the same: nothing answers.
+		return FString::Printf(
+			TEXT("No answer from %s. Check the address and that the host is running."), *Address);
+	}
+	return TEXT("Lost the connection to the host.");
+}
+
+FString FJoinRules::HostLine(const TArray<FString>& Addresses, int32 Port)
+{
+	if (Addresses.IsEmpty())
+	{
+		return FString::Printf(TEXT("No network address found. Port: %d"), Port);
+	}
+	TArray<FString> WithPort;
+	for (const FString& Address : Addresses)
+	{
+		WithPort.Add(FString::Printf(TEXT("%s:%d"), *Address, Port));
+	}
+	return TEXT("Others join at: ") + FString::Join(WithPort, TEXT(" or "));
+}
+
+void FJoinStatus::Joining(const FString& Address)
+{
+	Text = FString::Printf(TEXT("Joining %s..."), *Address);
+	bFailed = false;
+}
+
+void FJoinStatus::Refused()
+{
+	Text = TEXT("That is not an address. Type something like 192.168.1.20 or 192.168.1.20:7777.");
+	bFailed = false;
+}
+
+void FJoinStatus::Failed(const FString& Message)
+{
+	if (!bFailed)
+	{
+		Text = Message;
+		bFailed = true;
+	}
+}
+
+void FJoinStatus::Clear()
+{
+	Text.Empty();
+	bFailed = false;
+}

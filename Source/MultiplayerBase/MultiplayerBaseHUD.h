@@ -13,4 +13,11 @@ class AMultiplayerBaseHUD : public AHUD
 
 public:
 	virtual void DrawHUD() override;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	/** On the host's screen only: what the others type to join (FR-1.b). Empty elsewhere. */
+	FString HostLine;
 };

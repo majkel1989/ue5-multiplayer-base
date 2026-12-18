@@ -9,9 +9,9 @@
 - **Lifecycle phase:** 6 Build and verify (phases 1 to 4 approved 2026-12-18; phase 5 is covered by the first task)
 - **Stage:** build
 - **Phase:** n/a (Lite)
-- **Current task:** none; T-1 to T-8 done, 8 of 15 (T-13 to T-15 added at the T-4 playtest)
+- **Current task:** none; T-1 to T-9 done, 9 of 15 (T-13 to T-15 added at the T-4 playtest)
 - **Last release:** none yet
-- **Next action:** `/blueprint build` for T-9 — start screen: host and join by address (standard tier), in a fresh session
+- **Next action:** `/blueprint build` for T-10 — player limit, leaving, late joining, host quitting (standard tier), in a fresh session
 
 ## Blueprint
 
@@ -28,9 +28,12 @@ Other documents: the owner's idea brief `docs/idea-brief.md` (input for every pl
 ## Waiting on the owner
 
 - Q-3 internet play — blocks nothing now
+- The plan's controls include a way back to the start screen while playing, but no task builds it; say whether to add one
 
 ## Recent
 
+- 2026-12-18 — T-9 done: hosting and joining from the start screen checked (owner-reported)
+- 2026-12-18 — T-9 code done: start screen with Host and Join, a message for each join failure, the host shows its address (build and 25 tests pass); waiting on the owner's check
 - 2026-12-18 — T-8 done: scores, time and the winner or tie checked on two screens (owner-reported)
 - 2026-12-18 — T-8 code done: the host names the winner or the tie and both screens show it (build and 22 tests pass); waiting on the owner's check
 - 2026-12-18 — T-7 done: two players running into one pickup give one point (owner-reported)

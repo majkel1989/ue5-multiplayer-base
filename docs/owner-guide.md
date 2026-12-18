@@ -49,7 +49,7 @@ Once the map has any Target Point, pickups use only those spots. With fewer than
 
 **In the editor:** open the menu with three dots next to the Play button. Set **Number of Players** to 2 and **Net Mode** to **Play As Listen Server**, then press Play. Click in a window to control it; Shift+F1 frees the mouse, Esc stops.
 
-**As two separate games:** close the editor, then follow "Play two instances" in the README.
+**As two separate games:** close the editor, then run `./scripts/play.ps1 -Role host`, wait for the map, then `./scripts/play.ps1 -Role join`.
 
 What you should see, both ways:
 
@@ -70,7 +70,7 @@ Points count only while a round is being played, so use two players:
 
 ## Watch one round
 
-A round takes three minutes. Use two separate games ("Play two instances" in the README), so that the second player joins when you choose.
+A round takes three minutes. Use two separate games (`-Role host`, then `-Role join`, as above), so that the second player joins when you choose.
 
 - With only the host in, the yellow line says `Waiting for players`, and walking into a sphere gives no point.
 - When the second player joins, both windows show `Time left 3:00` counting down, the same time in both.
@@ -86,3 +86,15 @@ Use two separate games again, side by side.
 - End one round with different scores. At `0:00` both windows show a large line such as `Winner: Player 1, 3 points` for ten seconds. Your own player is marked `(you)`.
 - End one round with equal scores (collecting nothing is enough). Both windows show `Tie: Player 1 and Player 2, 0 points`.
 - The large line disappears when the next round starts.
+
+## Host and join from the start screen
+
+Build, close the editor, then run `./scripts/play.ps1 -Role menu` twice. Alt+Tab moves between the windows.
+
+- Both windows show **MultiplayerBase**, a **Host** button, an address box and a **Join** button.
+- In the first, press **Host**. The grey map loads, you can move, and the bottom left says `Others join at:` with one or more addresses.
+- In the second, type one of those addresses (`localhost` also works on the same machine) and press **Join**. It lands on the map and both scoreboards list two players.
+- Close the second and open it again. Type `hello` and press Join: the yellow line says it is not an address.
+- Type `127.0.0.1:7999` and press Join: after about 15 seconds it says nothing answered. This is also what a host that is not running looks like.
+- Run `./scripts/play.ps1 -Role menu -OtherVersion` and join the host: it says the host runs a different version.
+- A full session needs five windows: with four in, the fifth is told the session is full.

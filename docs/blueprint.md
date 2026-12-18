@@ -250,13 +250,21 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-9 — Start screen: host and join by address
-- Status: todo
+- Status: done
 - Why: FR-1, FR-2
 - Do: start screen with Host and Join; address entry with validation; the host sees its address and port; a message for each join failure and a return to the start screen
 - Done when: FR-1.a, FR-1.b, FR-2.a and FR-2.b hold; address validation has tests
 - Verify: test script; owner: host and join between two instances, then try a wrong address and a stopped host
 - Size: M · Model: standard
-- Evidence: —
+- Evidence (2026-12-18):
+  - address validation has tests, verified: `MultiplayerBase.Join.Address` and `.Messages`; the three `Join` tests failed against stubs first
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 25 passed, 0 failed
+  - FR-1.b: a headless host logged `Others join at: 192.168.0.100:7777`; on screen, owner-reported in the same check
+  - FR-2.b verified with separate game processes joining from the command line: a fifth player, a game of a different version and an address with no host each got their own message and went back to the start screen's map. A wrong address that is well formed and a host that is not running look the same (nothing answers), so they share one message
+  - start screen draws, verified: the engine's screenshot shows the title, Host, the address box and Join
+  - FR-1.a, FR-2.a with the Host and Join buttons, and moving afterwards, verified: owner-reported "All passed" after `docs/owner-guide.md`, "Host and join from the start screen"
+  - note: the four-player limit is already set (`Config/DefaultGame.ini`), which T-10 still has to check against FR-3; IPv6 and one-word computer names are not accepted as addresses
+  - independent check: not required
 
 ### T-10 — Player limit, leaving, late joining, host quitting
 - Status: todo

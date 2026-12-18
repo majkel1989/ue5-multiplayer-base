@@ -28,21 +28,19 @@ If PowerShell refuses to run scripts, run one like this: `powershell -ExecutionP
 
 To open the editor, double-click `MultiplayerBase.uproject` after a build.
 
-## Play two instances
+## Host and join
 
-The map is `Content/Maps/Arena`. After a build, from the project folder:
+The game opens on a start screen. **Host** loads the grey map (`Content/Maps/Arena`) and shows, at the bottom left, the address and port for the others. They type it on their start screen and press **Join** (or Enter). A computer with several network adapters lists several addresses: give the one on the network you share. To leave, close the window.
 
-```powershell
-./scripts/play.ps1 -Role host
-```
+Windows Firewall on the host must allow the game (from this project, `UnrealEditor.exe`) on UDP port 7777. If another program holds that port, the host takes the next one and shows it.
 
-Wait for the host's window to show the map, then:
+To try it on one machine, after a build, from the project folder, open a window on the start screen twice:
 
 ```powershell
-./scripts/play.ps1 -Role join
+./scripts/play.ps1 -Role menu
 ```
 
-To join a host on another machine, add `-Address` with its IP address; Windows Firewall on the host must allow the editor on UDP port 7777.
+`-Role host` and `-Role join` skip the start screen; `-Address` says whom to join, and `-OtherVersion` makes that window a different version, which a host refuses.
 
 Controls: W, A, S, D to move, the mouse to look, Space to jump. Click in a window to give it the mouse; Alt+Tab to get it back; Alt+F4 closes a game window.
 
@@ -53,6 +51,8 @@ Controls: W, A, S, D to move, the mouse to look, Space to jump. Click in a windo
 | `Source/MultiplayerBase/` | the game's C++ code; tests are in `Tests/` |
 | `Source/MultiplayerBase/MultiplayerBaseGameMode.cpp` | what only the host decides, including giving points and running the round |
 | `Source/MultiplayerBase/MultiplayerBaseHUD.cpp` | what every screen only displays |
+| `Source/MultiplayerBase/MultiplayerBaseMenu.cpp` | the start screen |
+| `Source/MultiplayerBase/MultiplayerBaseGameInstance.cpp` | hosting, joining and what to say when a join fails |
 | `Config/` | engine and project settings |
 | `scripts/` | build and test |
 | `docs/` | the plan (`docs/blueprint.md`) and status (`docs/STATE.md`) |
