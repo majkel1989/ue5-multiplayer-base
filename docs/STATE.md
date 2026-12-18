@@ -9,9 +9,9 @@
 - **Lifecycle phase:** 6 Build and verify (phases 1 to 4 approved 2026-12-18; phase 5 is covered by the first task)
 - **Stage:** build
 - **Phase:** n/a (Lite)
-- **Current task:** none; T-1 to T-11 and T-13 to T-15 done, 14 of 15 (T-13 to T-15 added at the T-4 playtest)
+- **Current task:** T-12 (in progress, waiting on the owner's playtest); T-1 to T-11 and T-13 to T-16 done, 15 of 16 (T-13 to T-15 added at the T-4 playtest, T-16 for play over Tailscale)
 - **Last release:** none yet
-- **Next action:** `/blueprint build` for T-12 — final playtest gate with a packaged build (standard tier), in a fresh session
+- **Next action:** Owner: share the PC in Tailscale and try one join with a friend (`docs/owner-guide.md`, "Play over the internet"), then play the final playtest and report with `/blueprint build`
 
 ## Blueprint
 
@@ -27,11 +27,15 @@ Other documents: the owner's idea brief `docs/idea-brief.md` (input for every pl
 
 ## Waiting on the owner
 
-- Q-3 internet play — blocks nothing now
+- T-12: the final playtest with the packaged game, on separate PCs. The owner reports the packaged build looks fine on the host PC (2026-12-18); joining from another PC is still untested
+- T-12: share the PC in Tailscale and join with one friend first (D-11, A-9); Tailscale runs on the host PC and a local join through it works
 - The plan's controls include a way back to the start screen while playing, but no task builds it; say whether to add one
 
 ## Recent
 
+- 2026-12-18 — T-16 done: the host line shows the Tailscale address too (build and 47 tests pass; checked in a new package on one PC)
+- 2026-12-18 — Q-3 answered: friends outside the local network join through Tailscale (D-11); steps in the owner guide, not tried yet
+- 2026-12-18 — T-12 prepared: `./scripts/package.ps1` makes a game folder for others, tried here with a host, three joiners and a refused fifth; README finished (build and 47 tests pass); waiting on the owner's playtest
 - 2026-12-18 — T-15 done: two platforms on the map, their pickups reached only with the jump boost (owner-reported)
 - 2026-12-18 — T-15 code done: plain pickups take the high spots, boosts stay on the floor (build and 47 tests pass); waiting on the owner's platforms and check
 - 2026-12-18 — T-14 done: both boosts, their end and smooth movement checked with two players (owner-reported)

@@ -4,7 +4,7 @@ Status: draft · Updated: 2026-12-18
 
 ## In short
 
-What you can change in the game without writing code. For now that is the map: a grey floor with walls, the spots where players appear and, if you want, the spots where pickups lie.
+What you can do without writing code: shape the map, change the match settings, try each feature, and run the final playtest with a packaged game.
 
 ## Make the grey map (once)
 
@@ -172,3 +172,55 @@ No rebuild is needed. The values are in `Config/DefaultGame.ini`, under `[Multip
 - Run `./scripts/play.ps1 -Role host`, then `./scripts/play.ps1 -Role join`. The round counts down from 0:30, and you run a little faster than before this change (7 m/s).
 - Close both windows and put `180` back.
 
+## Play over the internet
+
+Tailscale is a free app that lets friends in other homes reach your PC as if they were on your network. Try this with one friend before the full playtest.
+
+You, once:
+
+1. Install Tailscale from https://tailscale.com/download and sign in.
+2. Open https://login.tailscale.com/admin/machines, open the menu of your PC and choose **Share**. Send each friend their own invite.
+
+Each friend, once: install Tailscale, sign in with their own account, then open your invite and accept it.
+
+Every time you play:
+
+1. Check that Tailscale is connected on every PC.
+2. Start the packaged game and press **Host**. The bottom left lists your addresses: give your friends the Tailscale one, which starts with `100.`, including the port (`:7777`). Connect Tailscale before you press Host, or its address is missing.
+3. They type it on the start screen and press **Join**.
+
+If a friend is told there is no answer:
+
+- Ask them to run `tailscale ping <your Tailscale address>` in PowerShell. No reply means that Tailscale does not connect you: check the invite, and that both are signed in. `via DERP` in the reply means that the traffic is relayed, so expect more delay.
+- If it replies, check that the game is still hosting and that the port is the one at the bottom left. Tailscale adds its own Windows Firewall rule (`Tailscale-In`), so the game normally needs no extra one.
+
+A friend you share with can reach more on your PC than the game. When you no longer play together, remove the share in the same menu.
+
+## The final playtest
+
+Best with four players on separate PCs; two are enough for everything except the full session. For friends in other homes, first do "Play over the internet" above, with one friend.
+
+Before the others come:
+
+1. Close the editor and every game window, then run `./scripts/package.ps1`. At the end it prints where the package is.
+2. Zip the `Windows` folder it names and give the zip to each player. They unzip it and start `MultiplayerBase.exe`. If Windows warns about an unknown publisher, choose **More info**, then **Run anyway**.
+3. Start it yourself and press **Host**. When Windows Firewall asks, allow the type (private or public) that Windows Settings shows for the network you play over.
+
+Play, and note what you see:
+
+1. **Joining.** Everyone types the address you gave them (over the internet, the Tailscale one) and presses Join. Did it start on PCs without Unreal Engine?
+2. **A fifth.** With four in, start the game once more on any PC and join: it says the session is full.
+3. **A full round.** At the end, compare all screens: the same scores, the same time, the same winner.
+4. **One pickup, two players.** Run into it together: only one gets the point.
+5. **Movement.** Watch the others run and jump, also while boosted: no jerking.
+6. **Camera and high pickups.** The mouse wheel and V work for everyone; a platform is reached only with the blue cone.
+7. **Leaving.** One player closes the game mid-round (Alt+F4): the others play on and see `(left)`. They join again in the same round and start at 0. Is letting them in mid-round what you want?
+8. **The host quits.** Close your game: within about 15 seconds everyone is back on the start screen with a message.
+9. **Ask each player:** would you play a second round?
+
+Then, for yourself:
+
+- Say in your own words where the host decides and what the others only display (README, "Where the host decides").
+- Make the settings file described in the README under "Match settings", with `RoundSeconds=60`, and host again: the round counts down from 1:00, without a rebuild.
+
+Report the results with `/blueprint build`.

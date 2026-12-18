@@ -20,6 +20,7 @@ Requirements after the prototype playtest may change: that is what the prototype
 - Priority: Must · Goal: G-1
 - Done when: FR-1.a choosing Host on the start screen loads the map and the host can move while waiting · FR-1.b the screen shows the address and port to give to the others
 - Watch out for: a firewall blocking the port; the README says what to allow
+- Changed 2026-12-18: FR-1.b covers the address of a VPN such as Tailscale too (D-11, T-16); the engine's own list leaves it out
 
 ### FR-2 — Join a session by address
 - Priority: Must · Goal: G-1
@@ -118,6 +119,7 @@ Requirements after the prototype playtest may change: that is what the prototype
 - **D-8** No spending and nothing sold (Owner decides; decided 2026-12-18) — free engine licence, Visual Studio Community, Git. Anything that would cost money is brought to the owner first. Source: https://www.unrealengine.com/en-US/faq (checked 2026-12-18).
 - **D-9** Ask before each commit, never push without asking, pull requests off (Owner decides; from the owner's standing answers) — the repository has a private GitHub remote (Q-2).
 - **D-10** A client marks each move with the boosts it was made with, and the host plays it that way only if it granted them, up to half a second after the end (Recommended; decided 2026-12-18 in T-14) — the two sides learn of a boost at different moments, and simply changing the speed on each made the host correct the player 38 times in the test. Consequence: a connection slower than half a second there and back still gets a small correction when a boost ends.
+- **D-11** Friends outside the local network join through Tailscale, a VPN app: the host shares only their PC with each friend (Owner decides; decided 2026-12-18) — no game change, no cost, and it usually needs no router change, while the host's public address is most likely translated at the provider, where forwarding on the router alone would not help. Alternative: port forwarding, if the provider gives a public address of its own. Consequences: every friend installs Tailscale and has an account there; they see the host's network address; traffic that cannot go directly is relayed, with more delay. Sources: https://tailscale.com/pricing, https://tailscale.com/kb/1084/sharing, https://tailscale.com/kb/1257/connection-types (checked 2026-12-18). Switch when: a game should be joined without extra software.
 
 - **A-1** The installed 5.9.0 builds a C++ project with the installed Visual Studio. Validated in T-1 by building an empty project. If wrong: install the toolset Epic lists, or fall back to 5.8 under D-2. State: confirmed 2026-12-18 (Visual Studio 2022, toolset 14.44)
 - **A-2** An installed (launcher) engine build can host a listen server that others join by address; only a dedicated server needs a source build. Common knowledge, not confirmed on an Epic page. Validated in T-2. State: confirmed 2026-12-18 (two separate `-game` processes of the installed 5.9.0 on one machine, joined by address; a packaged build and separate machines are still A-7)
@@ -127,10 +129,11 @@ Requirements after the prototype playtest may change: that is what the prototype
 - **A-6** A player who joins mid-round is let in at zero points. Validated at the final playtest. If unwanted: late joiners wait for the next round. State: open
 - **A-7** Friends can run a packaged build made with the installed engine without installing the engine. Validated in T-12. State: open
 - **A-8** The few binary files (one map, a handful of assets) can live in plain git without large-file storage. Validated by their size once they exist: T-1 created none, so this moves to T-2 (the first map). State: confirmed 2026-12-18 (the first map is 62 KB)
+- **A-9** The packaged game can be hosted and joined through Tailscale, with movement still smooth. Validated in T-12, with one friend before the full playtest. If wrong: check Windows Firewall first, then ask the provider about a public address (D-11). Checked 2026-12-18 on the host PC: a second window joined through the Tailscale address, and Tailscale's own firewall rule allows inbound traffic to it; the host line shows that address since T-16. State: open, a friend's PC is untested
 
 - **Q-1** Third-person or top-down camera? Owner decides, at the prototype playtest. Default: third-person. Blocks nothing before T-4. State: answered 2026-12-18: third-person by default, mouse-wheel distance and a first-person toggle (FR-11); no other views
 - **Q-2** Should the repository get a GitHub remote? Owner decides. Default: local only, pull requests off. Blocks nothing. State: answered 2026-12-18: a private GitHub repository `ue5-multiplayer-base`; pull requests stay off
-- **Q-3** For play outside the local network: port forwarding or a VPN? Owner decides. Default: the final playtest runs on one local network. Blocks only an internet playtest in T-12. State: open
+- **Q-3** For play outside the local network: port forwarding or a VPN? Owner decides. Default: the final playtest runs on one local network. Blocks only an internet playtest in T-12. Changed 2026-12-18: the owner wants the playtest over the internet, so this now blocks T-12. Recommended: Tailscale, the host sharing only their PC with each friend (free for personal use, up to 6 users, usually no router change; https://tailscale.com/pricing, https://tailscale.com/kb/1084/sharing, checked 2026-12-18). Unverified: that the game is reachable through it, and Windows Firewall on its adapter. Found 2026-12-18 by tracing the route from the host PC: the public address is held by neither the router nor the second private device behind it, so it is most likely translated at the provider, and forwarding on the router alone would not work. State: answered 2026-12-18: Tailscale (D-11)
 
 ## Tasks
 
@@ -347,15 +350,38 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - note: a spot higher than Z = 150 is high; high spots do not raise the number of pickups; a map that marks only high spots keeps the built-in floor spots
   - independent check: not required
 
+### T-16 — The host line shows VPN addresses
+- Status: done
+- Why: FR-1.b, D-11 (added 2026-12-18 at the owner's request)
+- Do: list the IPv4 addresses of every network adapter that is up, not only Ethernet and Wi-Fi, still without the ones no other machine can reach
+- Done when: with Tailscale running, the host line shows its address next to the local one; addresses no other machine can reach stay out, with a test
+- Verify: build and test scripts; a packaged host's log line
+- Size: S · Model: standard
+- Evidence (2026-12-18):
+  - unreachable addresses stay out and a VPN address stays in, verified: `MultiplayerBase.Join.Messages`, which failed before the filter was added
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 47 passed, 0 failed
+  - in a new package, verified without a screen: with Tailscale running the host logged both its Tailscale and its local address, and a second copy on the same PC joined through the Tailscale one
+  - note: `HostAddresses.cpp` asks Windows for the adapters, because the engine's list has only Ethernet and Wi-Fi; other virtual adapters on a PC are listed too
+  - independent check: not required
+
 ### T-12 — Final playtest gate with a packaged build
-- Status: todo
-- Why: G-1, G-3; settles A-6 and A-7
-- Depends on: T-5 to T-11 and T-13 to T-15 (it runs last, after the tasks added at the T-4 playtest)
+- Status: in progress
+- Why: G-1, G-3; settles A-6, A-7 and A-9
+- Depends on: T-5 to T-11 and T-13 to T-16 (it runs last, after the tasks added at the T-4 playtest)
 - Do: package the game; finish the README (build, host, join, firewall, where the host decides, how to extend); Owner: play full rounds with up to three others on separate machines and work through the checklist in "Checks"
 - Done when: the checklist is filled in with what was seen; anything that failed is a new task or a recorded decision
 - Verify: the filled-in checklist in this file
 - Size: M · Model: standard
-- Evidence: —
+- Evidence (2026-12-18, Claude's part; the playtest is open):
+  - packaged, verified: `./scripts/package.ps1` ended with exit code 0 and made a 619 MB folder (the first run took 18 minutes, the second 2)
+  - the package plays, verified with separate processes of the packaged game on the build machine, without a screen: a host and three joined by address; the fifth was told the session is full; one killed mid-round was recorded as left and the place was taken again; the round went on to results and a new round; after the host was killed the three still in went back to the start screen with a message
+  - the package draws, verified: captured pictures of the start screen and of the map with pickups and platforms
+  - settings without a rebuild in a package, verified: `RoundSeconds=40` in the package's `Game.ini` gave 40-second rounds
+  - README finished: package, host, join, firewall, where the host decides, how to extend
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 47 passed, 0 failed
+  - unverified, owner: the checklist below on separate machines, after `docs/owner-guide.md`, "The final playtest"; a PC without the engine (A-7); joining mid-round as wanted (A-6); the firewall prompt and the C++ runtime offer, which the README describes but nobody has seen here
+  - note: a Development build, so that the log and the settings sit next to the game; `Arena` is listed for packaging in `Config/DefaultGame.ini`, because only C++ names it
+  - independent check: not required
 
 ## Checks
 
