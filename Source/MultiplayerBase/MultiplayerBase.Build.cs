@@ -14,6 +14,9 @@ public class MultiplayerBase : ModuleRules
 		// The start screen (Slate), the host's own address (Sockets), and the start map setting read by a test.
 		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "Sockets", "EngineSettings" });
 
+		// Windows' list of network adapters, for the host's own addresses.
+		PublicSystemLibraries.Add("iphlpapi.lib");
+
 		// The network tests run inside the editor, on the engine's test helpers. Their late join names Iris types,
 		// so it is linked; the game still replicates without Iris (D-6).
 		if (Target.bBuildEditor)

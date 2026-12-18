@@ -20,7 +20,7 @@ struct FJoinRules
 	static FString FailureMessage(
 		ENetworkFailure::Type Type, const FString& Error, bool bJoining, const FString& Address);
 
-	/** What the host tells the others to type. */
+	/** What the host tells the others to type. Leaves out addresses that no other machine can reach. */
 	static FString HostLine(const TArray<FString>& Addresses, int32 Port);
 };
 

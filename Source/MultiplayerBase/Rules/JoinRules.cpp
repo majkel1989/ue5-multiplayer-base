@@ -118,14 +118,18 @@ FString FJoinRules::FailureMessage(
 
 FString FJoinRules::HostLine(const TArray<FString>& Addresses, int32 Port)
 {
-	if (Addresses.IsEmpty())
-	{
-		return FString::Printf(TEXT("No network address found. Port: %d"), Port);
-	}
 	TArray<FString> WithPort;
 	for (const FString& Address : Addresses)
 	{
-		WithPort.Add(FString::Printf(TEXT("%s:%d"), *Address, Port));
+		// This machine itself, and what an adapter gives itself when it finds no network.
+		if (!Address.StartsWith(TEXT("127.")) && !Address.StartsWith(TEXT("169.254.")))
+		{
+			WithPort.AddUnique(FString::Printf(TEXT("%s:%d"), *Address, Port));
+		}
+	}
+	if (WithPort.IsEmpty())
+	{
+		return FString::Printf(TEXT("No network address found. Port: %d"), Port);
 	}
 	return TEXT("Others join at: ") + FString::Join(WithPort, TEXT(" or "));
 }

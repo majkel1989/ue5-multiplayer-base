@@ -78,6 +78,12 @@ bool FJoinMessageTest::RunTest(const FString& Parameters)
 	// FR-1.b
 	TestEqual(TEXT("host line"), FJoinRules::HostLine({TEXT("192.168.1.20"), TEXT("10.8.0.2")}, 7777),
 		FString(TEXT("Others join at: 192.168.1.20:7777 or 10.8.0.2:7777")));
+	TestEqual(TEXT("a VPN address counts, one that no other machine can reach does not"),
+		FJoinRules::HostLine({TEXT("127.0.0.1"), TEXT("192.168.1.20"), TEXT("169.254.3.4"), TEXT("100.64.0.7"),
+			TEXT("192.168.1.20")}, 7778),
+		FString(TEXT("Others join at: 192.168.1.20:7778 or 100.64.0.7:7778")));
+	TestEqual(TEXT("only unreachable addresses"), FJoinRules::HostLine({TEXT("127.0.0.1")}, 7777),
+		FString(TEXT("No network address found. Port: 7777")));
 	TestEqual(TEXT("no network"), FJoinRules::HostLine({}, 7777),
 		FString(TEXT("No network address found. Port: 7777")));
 	return true;
