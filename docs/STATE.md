@@ -9,9 +9,9 @@
 - **Lifecycle phase:** 6 Build and verify (phases 1 to 4 approved 2026-12-18; phase 5 is covered by the first task)
 - **Stage:** build
 - **Phase:** n/a (Lite)
-- **Current task:** none; T-1 to T-7 done, 7 of 15 (T-13 to T-15 added at the T-4 playtest)
+- **Current task:** none; T-1 to T-8 done, 8 of 15 (T-13 to T-15 added at the T-4 playtest)
 - **Last release:** none yet
-- **Next action:** `/blueprint build` for T-8 — scoreboard, timer and winner on screen (standard tier), in a fresh session
+- **Next action:** `/blueprint build` for T-9 — start screen: host and join by address (standard tier), in a fresh session
 
 ## Blueprint
 
@@ -31,6 +31,8 @@ Other documents: the owner's idea brief `docs/idea-brief.md` (input for every pl
 
 ## Recent
 
+- 2026-12-18 — T-8 done: scores, time and the winner or tie checked on two screens (owner-reported)
+- 2026-12-18 — T-8 code done: the host names the winner or the tie and both screens show it (build and 22 tests pass); waiting on the owner's check
 - 2026-12-18 — T-7 done: two players running into one pickup give one point (owner-reported)
 - 2026-12-18 — T-7 code done: five pickups on free spots, one point when two players touch at once (build and 18 tests pass); waiting on the owner's check
 - 2026-12-18 — T-6 done: a full round checked with two players (owner-reported)

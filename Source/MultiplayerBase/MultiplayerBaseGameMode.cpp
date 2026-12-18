@@ -9,6 +9,7 @@
 #include "MultiplayerBaseGameState.h"
 #include "MultiplayerBaseHUD.h"
 #include "MultiplayerBasePickup.h"
+#include "Rules/ScoreRules.h"
 #include "Rules/SpawnRules.h"
 
 namespace
@@ -84,7 +85,8 @@ void AMultiplayerBaseGameMode::Tick(float DeltaSeconds)
 
 void AMultiplayerBaseGameMode::AdvanceRound(float DeltaSeconds, int32 Players)
 {
-	if (Round.Advance(DeltaSeconds, Players))
+	const bool bChanged = Round.Advance(DeltaSeconds, Players);
+	if (bChanged)
 	{
 		UE_LOG(LogMultiplayerBase, Log, TEXT("Round: %s"),
 			*FRoundRules::Status(Round.Phase, Round.WholeSecondsLeft()));
@@ -98,6 +100,12 @@ void AMultiplayerBaseGameMode::AdvanceRound(float DeltaSeconds, int32 Players)
 	{
 		State->Phase = Round.Phase;
 		State->SecondsLeft = Round.WholeSecondsLeft();
+		if (bChanged)
+		{
+			// Named once, from who is still in when play ends (FR-8).
+			State->WinnerIds = Round.Phase == ERoundPhase::Results ? FScoreRules::Winners(State->ScoreEntries())
+																   : TArray<int32>();
+		}
 	}
 }
 
@@ -110,6 +118,7 @@ void AMultiplayerBaseGameMode::StartRound()
 			if (Player)
 			{
 				Player->SetScore(0.0f);
+				Player->ForceNetUpdate();
 			}
 		}
 	}
@@ -197,6 +206,8 @@ void AMultiplayerBaseGameMode::HandlePickupTouched(AMultiplayerBasePickup* Picku
 		return;
 	}
 	Scorer->SetScore(Scorer->GetScore() + 1.0f);
+	// The engine sends player states only once a second; a score is wanted on every screen at once (FR-7.b).
+	Scorer->ForceNetUpdate();
 	UE_LOG(LogMultiplayerBase, Log, TEXT("%s collected the pickup, score %d"), *Pawn->GetName(),
 		FMath::RoundToInt32(Scorer->GetScore()));
 

@@ -219,6 +219,41 @@ bool FPickupRoundTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// FR-8.a: the host names the winner when play ends. A leader who left before that cannot win.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRoundWinnerTest, "MultiplayerBase.Round.DepartedLeaderDoesNotWin",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FRoundWinnerTest::RunTest(const FString& Parameters)
+{
+	const FPlayingWorld Playing;
+	AMultiplayerBaseGameMode* GameMode = Playing.World->SpawnActor<AMultiplayerBaseGameMode>();
+	const AMultiplayerBaseGameState* State = Playing.World->GetGameState<AMultiplayerBaseGameState>();
+	if (!TestNotNull(TEXT("the round is published"), State))
+	{
+		return false;
+	}
+	APlayerState* Leader = Playing.SpawnPlayer(FVector(3000, 3000, 100))->GetPlayerState();
+	APlayerState* Second = Playing.SpawnPlayer(FVector(3500, 3000, 100))->GetPlayerState();
+	APlayerState* Third = Playing.SpawnPlayer(FVector(4000, 3000, 100))->GetPlayerState();
+	Leader->SetPlayerId(1);
+	Second->SetPlayerId(2);
+	Third->SetPlayerId(3);
+
+	GameMode->AdvanceRound(0.0f, 3);
+	TestTrue(TEXT("no winner while playing"), State->WinnerIds.IsEmpty());
+	Leader->SetScore(5.0f);
+	Second->SetScore(3.0f);
+	Third->SetScore(1.0f);
+	Leader->Destroy();
+
+	GameMode->AdvanceRound(FRoundRules::PlayingSeconds, 2);
+	TestTrue(TEXT("the best of those still in wins"), State->WinnerIds == TArray<int32>{2});
+
+	GameMode->AdvanceRound(FRoundRules::ResultsSeconds, 2);
+	TestTrue(TEXT("a new round has no winner yet"), State->WinnerIds.IsEmpty());
+	return true;
+}
+
 // FR-5.c: a client's copy of a pickup awards nothing. The two-machine proof is T-5.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupAuthorityTest, "MultiplayerBase.Pickup.ClientCopyDoesNotAward",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)

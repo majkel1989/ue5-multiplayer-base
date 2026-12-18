@@ -115,7 +115,20 @@ NETWORK_TEST_CLASS(Network, "MultiplayerBase")
 					ASSERT_THAT(AreEqual(HostBefore, Points(Host.World->GetFirstPlayerController()->PlayerState)));
 				})
 			.UntilClients(TEXT("The host's point replaces what the client wrote"),
-				[this](FView& Client) { return Points(Client.Player) == JoinedBefore + 1; });
+				[this](FView& Client) { return Points(Client.Player) == JoinedBefore + 1; })
+			// FR-7.b, FR-8.a: when play ends, the client is told who won, with the score the host holds.
+			.ThenServer(TEXT("The host ends the round"),
+				[](FView& Host) {
+					Host.World->GetAuthGameMode<AMultiplayerBaseGameMode>()->AdvanceRound(
+						FRoundRules::PlayingSeconds, FRoundRules::MinPlayers);
+				})
+			.UntilClients(TEXT("The client is told it won"),
+				[this](FView& Client) {
+					const AMultiplayerBaseGameState* State = Client.World->GetGameState<AMultiplayerBaseGameState>();
+					return State && State->Phase == ERoundPhase::Results &&
+						   State->WinnerIds == TArray<int32>{Client.Player->GetPlayerId()} &&
+						   Points(Client.Player) == JoinedBefore + 1;
+				});
 	}
 };
 

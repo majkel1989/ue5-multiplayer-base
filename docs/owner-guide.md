@@ -77,3 +77,12 @@ A round takes three minutes. Use two separate games ("Play two instances" in the
 - Collect a few points with each player.
 - At `0:00` both windows say `Round over, next in 0:10`. The scores stay, and the spheres give no point.
 - Ten seconds later a new round starts and both scores are 0.
+
+## See who won
+
+Use two separate games again, side by side.
+
+- During a round, both windows list the same scores and the same time.
+- End one round with different scores. At `0:00` both windows show a large line such as `Winner: Player 1, 3 points` for ten seconds. Your own player is marked `(you)`.
+- End one round with equal scores (collecting nothing is enough). Both windows show `Tie: Player 1 and Player 2, 0 points`.
+- The large line disappears when the next round starts.

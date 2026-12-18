@@ -235,13 +235,19 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-8 — Scoreboard, timer and winner on screen
-- Status: todo
+- Status: done
 - Why: FR-7, FR-8
 - Do: scoreboard and timer during play, results with the winner or the tie; winner and tie logic as a rule class
 - Done when: FR-7.a, FR-7.b, FR-8.a and FR-8.b hold; ties and a departed leader have rule tests
 - Verify: test script; owner: compare two screens during and after a round
 - Size: M · Model: standard
-- Evidence: —
+- Evidence (2026-12-18):
+  - ties and a departed leader have rule tests, verified: `MultiplayerBase.Score.WinnersAndTies`, `.ResultLine`, `.WinnerWhoLeft` and `MultiplayerBase.Round.DepartedLeaderDoesNotWin`
+  - FR-7.b and FR-8.a in data, verified: `MultiplayerBase.Network.OnlyTheHostGivesPoints` has a joined client receive the winner and the winning score from the host
+  - FR-7.a, FR-7.b, FR-8.a and FR-8.b on screen, verified: owner-reported "All passed" after `docs/owner-guide.md`, "See who won"
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 22 passed, 0 failed; the five new or changed tests failed against stubs first
+  - note: the winner is named from who is still in when play ends; a winner who leaves during the results is shown as "a player who left"
+  - independent check: not required
 
 ### T-9 — Start screen: host and join by address
 - Status: todo
