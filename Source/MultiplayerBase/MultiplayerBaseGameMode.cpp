@@ -1,5 +1,6 @@
 #include "MultiplayerBaseGameMode.h"
 
+#include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/PlayerState.h"
@@ -12,9 +13,13 @@
 
 namespace
 {
-	/** Where the pickup can lie on the grey map. Marked spots on the map replace these in T-7. */
-	const FVector PickupSpots[] = {
-		FVector(0, 0, 80), FVector(800, 0, 80), FVector(-800, 0, 80), FVector(0, 800, 80), FVector(0, -800, 80)};
+	/** How many pickups lie on the map at once. */
+	constexpr int32 PickupsAtOnce = 5;
+
+	/** The spots on the grey map while nobody has marked any on it. */
+	const FVector BuiltInSpots[] = {FVector(0, 0, 80), FVector(800, 0, 80), FVector(-800, 0, 80),
+		FVector(0, 800, 80), FVector(0, -800, 80), FVector(800, 800, 80), FVector(-800, 800, 80),
+		FVector(-800, -800, 80), FVector(800, -800, 80)};
 } // namespace
 
 AMultiplayerBaseGameMode::AMultiplayerBaseGameMode()
@@ -62,7 +67,13 @@ void AMultiplayerBaseGameMode::SetPlayerDefaults(APawn* PlayerPawn)
 void AMultiplayerBaseGameMode::StartPlay()
 {
 	Super::StartPlay();
-	SpawnPickup();
+
+	// One spot stays free, so that a collected pickup has somewhere else to go.
+	const int32 Count = FMath::Min(PickupsAtOnce, FMath::Max(PickupSpots().Num() - 1, 1));
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		SpawnPickup();
+	}
 }
 
 void AMultiplayerBaseGameMode::Tick(float DeltaSeconds)
@@ -115,21 +126,60 @@ void AMultiplayerBaseGameMode::StartRound()
 	}
 }
 
-void AMultiplayerBaseGameMode::MovePickup(AMultiplayerBasePickup* Pickup)
+TArray<FVector> AMultiplayerBaseGameMode::PickupSpots() const
 {
-	// Away from every player and from where it was, so that it is never collected again on arrival.
-	TArray<FVector> Occupied = {Pickup->GetActorLocation()};
+	TArray<FVector> Spots;
+	for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It)
+	{
+		Spots.Add(It->GetActorLocation());
+	}
+	if (Spots.IsEmpty())
+	{
+		Spots.Append(BuiltInSpots, UE_ARRAY_COUNT(BuiltInSpots));
+	}
+	return Spots;
+}
+
+bool AMultiplayerBaseGameMode::FindFreeSpot(TArray<FVector> Avoid, FVector& OutSpot) const
+{
+	TArray<FVector> Taken;
+	for (TActorIterator<AMultiplayerBasePickup> It(GetWorld()); It; ++It)
+	{
+		Taken.Add(It->GetActorLocation());
+	}
 	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
 	{
-		Occupied.Add(It->GetActorLocation());
+		Avoid.Add(It->GetActorLocation());
 	}
-	Pickup->SetActorLocation(PickupSpots[FSpawnRules::ChooseFarthest(PickupSpots, Occupied)]);
+
+	const TArray<FVector> Spots = PickupSpots();
+	const int32 Chosen = FSpawnRules::ChooseFree(Spots, Taken, Avoid);
+	if (!Spots.IsValidIndex(Chosen))
+	{
+		return false;
+	}
+	OutSpot = Spots[Chosen];
+	return true;
+}
+
+void AMultiplayerBaseGameMode::MovePickup(AMultiplayerBasePickup* Pickup)
+{
+	// Its own spot counts as taken, so it always reappears elsewhere.
+	FVector Spot;
+	if (FindFreeSpot({Pickup->GetActorLocation()}, Spot))
+	{
+		Pickup->SetActorLocation(Spot);
+	}
 }
 
 AMultiplayerBasePickup* AMultiplayerBaseGameMode::SpawnPickup()
 {
-	AMultiplayerBasePickup* Pickup =
-		GetWorld()->SpawnActor<AMultiplayerBasePickup>(PickupSpots[0], FRotator::ZeroRotator);
+	FVector Spot;
+	if (!FindFreeSpot({}, Spot))
+	{
+		return nullptr;
+	}
+	AMultiplayerBasePickup* Pickup = GetWorld()->SpawnActor<AMultiplayerBasePickup>(Spot, FRotator::ZeroRotator);
 	if (Pickup)
 	{
 		Pickup->OnTouched.AddUObject(this, &AMultiplayerBaseGameMode::HandlePickupTouched);
@@ -140,8 +190,9 @@ AMultiplayerBasePickup* AMultiplayerBaseGameMode::SpawnPickup()
 void AMultiplayerBaseGameMode::HandlePickupTouched(AMultiplayerBasePickup* Pickup, APawn* Pawn)
 {
 	APlayerState* Scorer = Pawn->GetPlayerState();
-	// No points outside the playing part of a round (FR-5.d).
-	if (!Scorer || Round.Phase != ERoundPhase::Playing)
+	// No points outside the playing part of a round (FR-5.d). Two touches can arrive from one move; the first
+	// one moves the pickup away, so the second no longer reaches it (FR-5.b).
+	if (!Scorer || Round.Phase != ERoundPhase::Playing || !Pickup->IsTouching(*Pawn))
 	{
 		return;
 	}

@@ -28,6 +28,13 @@ AMultiplayerBasePickup::AMultiplayerBasePickup()
 	Shape->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
+bool AMultiplayerBasePickup::IsTouching(const APawn& Pawn) const
+{
+	UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(Pawn.GetRootComponent());
+	return Body && Body->OverlapComponent(
+					   Touch->GetComponentLocation(), Touch->GetComponentQuat(), Touch->GetCollisionShape());
+}
+
 void AMultiplayerBasePickup::NotifyActorBeginOverlap(AActor* OtherActor)
 {
 	Super::NotifyActorBeginOverlap(OtherActor);

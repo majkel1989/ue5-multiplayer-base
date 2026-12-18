@@ -220,13 +220,19 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-7 — Pickup spawning and simultaneous touches
-- Status: todo
+- Status: done
 - Why: FR-5
 - Do: several pickups at once on marked spots; a collected pickup reappears on a free spot; one winner when two players touch at once
 - Done when: FR-5.a and FR-5.b hold; a test covers two touches in the same frame
 - Verify: test script; owner: two players run into one pickup together
 - Size: S · Model: standard
-- Evidence: —
+- Evidence (2026-12-18):
+  - FR-5.a verified in tests: `MultiplayerBase.Pickup.FiveWhenPlayStarts`, `.OnlyOnMarkedSpots`, `.TouchScoresAndMoves` and `MultiplayerBase.Spawn.ChoosesAFreeSpot`
+  - FR-5.b and two touches in the same frame, verified: `MultiplayerBase.Pickup.TwoTouchesOneFrameOnePoint` gave 2 points before the fix and gives 1 now
+  - two players running into one pickup, verified: owner-reported "All passed" after `docs/owner-guide.md`, "Collect pickups"
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 18 passed, 0 failed; the four new or changed tests failed before the implementation
+  - note: five pickups, on the map's Target Points or on nine built-in spots when it has none
+  - independent check: not required
 
 ### T-8 — Scoreboard, timer and winner on screen
 - Status: todo

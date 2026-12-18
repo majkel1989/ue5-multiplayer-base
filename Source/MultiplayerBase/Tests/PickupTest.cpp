@@ -1,4 +1,5 @@
 #include "Engine/Engine.h"
+#include "Engine/TargetPoint.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerState.h"
@@ -41,11 +42,37 @@ namespace
 			Character->SetPlayerState(World->SpawnActor<APlayerState>());
 			return Character;
 		}
+
+		TArray<FVector> PickupLocations() const
+		{
+			TArray<FVector> Locations;
+			for (TActorIterator<AMultiplayerBasePickup> It(World); It; ++It)
+			{
+				Locations.Add(It->GetActorLocation());
+			}
+			return Locations;
+		}
 	};
+
+	/** No two of the locations are close enough to be one spot. */
+	bool AllApart(const TArray<FVector>& Locations)
+	{
+		for (int32 First = 0; First < Locations.Num(); ++First)
+		{
+			for (int32 Second = First + 1; Second < Locations.Num(); ++Second)
+			{
+				if (FVector::Dist(Locations[First], Locations[Second]) < 200.0)
+				{
+					return false;
+				}
+			}
+		}
+		return true;
+	}
 } // namespace
 
-// FR-5: a started game has one pickup, and every player gets the screen that shows the scores.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupStartTest, "MultiplayerBase.Pickup.OneWhenPlayStarts",
+// FR-5: a started game has five pickups on different spots, and every player gets the screen that shows the scores.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupStartTest, "MultiplayerBase.Pickup.FiveWhenPlayStarts",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 bool FPickupStartTest::RunTest(const FString& Parameters)
@@ -54,12 +81,9 @@ bool FPickupStartTest::RunTest(const FString& Parameters)
 	AMultiplayerBaseGameMode* GameMode = Playing.World->SpawnActor<AMultiplayerBaseGameMode>();
 	GameMode->StartPlay();
 
-	int32 Pickups = 0;
-	for (TActorIterator<AMultiplayerBasePickup> It(Playing.World); It; ++It)
-	{
-		++Pickups;
-	}
-	TestEqual(TEXT("pickups"), Pickups, 1);
+	const TArray<FVector> Pickups = Playing.PickupLocations();
+	TestEqual(TEXT("pickups"), Pickups.Num(), 5);
+	TestTrue(TEXT("each on its own spot"), AllApart(Pickups));
 	TestTrue(TEXT("the score screen is used"), GameMode->HUDClass == AMultiplayerBaseHUD::StaticClass());
 	return true;
 }
@@ -93,6 +117,64 @@ bool FPickupAwardTest::RunTest(const FString& Parameters)
 	Second->SetActorLocation(Pickup->GetActorLocation());
 	TestEqual(TEXT("it can be collected again"), Second->GetPlayerState()->GetScore(), 1.0f);
 	TestEqual(TEXT("the first score stays"), First->GetPlayerState()->GetScore(), 1.0f);
+	return true;
+}
+
+// FR-5.a: pickups lie only on the spots marked on the map, and a collected one moves to a free one.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupSpotsTest, "MultiplayerBase.Pickup.OnlyOnMarkedSpots",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FPickupSpotsTest::RunTest(const FString& Parameters)
+{
+	const FPlayingWorld Playing;
+	TArray<FVector> Marked;
+	for (const double X : {-900.0, -600.0, -300.0, 0.0, 300.0, 600.0})
+	{
+		Marked.Add(FVector(X, 400, 80));
+		Playing.World->SpawnActor<ATargetPoint>(Marked.Last(), FRotator::ZeroRotator);
+	}
+	AMultiplayerBaseGameMode* GameMode = Playing.World->SpawnActor<AMultiplayerBaseGameMode>();
+	GameMode->StartPlay();
+	GameMode->AdvanceRound(0.0f, FRoundRules::MinPlayers);
+
+	const auto OnMarkedSpots = [&Marked](const TArray<FVector>& Locations) {
+		return !Locations.ContainsByPredicate([&Marked](const FVector& Location) { return !Marked.Contains(Location); });
+	};
+	TestEqual(TEXT("five pickups on six spots"), Playing.PickupLocations().Num(), 5);
+	TestTrue(TEXT("on marked spots"), OnMarkedSpots(Playing.PickupLocations()));
+
+	AMultiplayerBaseCharacter* Player = Playing.SpawnPlayer(FVector(3000, 3000, 100));
+	Player->SetActorLocation(TActorIterator<AMultiplayerBasePickup>(Playing.World)->GetActorLocation());
+
+	TestEqual(TEXT("one point"), Player->GetPlayerState()->GetScore(), 1.0f);
+	TestTrue(TEXT("still on marked spots"), OnMarkedSpots(Playing.PickupLocations()));
+	TestTrue(TEXT("no two on one spot"), AllApart(Playing.PickupLocations()));
+	return true;
+}
+
+// FR-5.b: when two players touch the same pickup in the same moment, exactly one scores.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupTwoTouchesTest, "MultiplayerBase.Pickup.TwoTouchesOneFrameOnePoint",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FPickupTwoTouchesTest::RunTest(const FString& Parameters)
+{
+	const FPlayingWorld Playing;
+	AMultiplayerBaseGameMode* GameMode = Playing.World->SpawnActor<AMultiplayerBaseGameMode>();
+	AMultiplayerBasePickup* Pickup = GameMode->SpawnPickup();
+	if (!TestNotNull(TEXT("a pickup is spawned"), Pickup))
+	{
+		return false;
+	}
+	GameMode->AdvanceRound(0.0f, FRoundRules::MinPlayers);
+
+	// Both stand on one place, and the pickup arrives there: one move, two touches in the same frame.
+	const FVector Together(3000, 3000, 100);
+	const APlayerState* First = Playing.SpawnPlayer(Together)->GetPlayerState();
+	const APlayerState* Second = Playing.SpawnPlayer(Together)->GetPlayerState();
+	Pickup->SetActorLocation(Together);
+
+	TestEqual(TEXT("exactly one point between them"), First->GetScore() + Second->GetScore(), 1.0f);
+	TestTrue(TEXT("the pickup moved away"), FVector::Dist(Together, Pickup->GetActorLocation()) > 200.0);
 	return true;
 }
 

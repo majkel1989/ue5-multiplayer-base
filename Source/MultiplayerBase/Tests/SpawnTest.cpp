@@ -26,6 +26,23 @@ bool FSpawnChoiceTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// FR-5.a: a pickup goes to a spot no other pickup is on, as far from the players as such a spot can be.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSpawnFreeSpotTest, "MultiplayerBase.Spawn.ChoosesAFreeSpot",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSpawnFreeSpotTest::RunTest(const FString& Parameters)
+{
+	const TArray<FVector> Spots = {
+		FVector(0, 0, 0), FVector(500, 0, 0), FVector(1000, 0, 0), FVector(2000, 0, 0)};
+
+	TestEqual(TEXT("nothing taken"), FSpawnRules::ChooseFree(Spots, {}, {}), 0);
+	TestEqual(TEXT("the farthest free spot"), FSpawnRules::ChooseFree(Spots, {Spots[3]}, {Spots[0]}), 2);
+	TestEqual(TEXT("a taken spot is never chosen"),
+		FSpawnRules::ChooseFree(Spots, {Spots[0], Spots[2], Spots[3]}, {Spots[1]}), 1);
+	TestEqual(TEXT("all taken"), FSpawnRules::ChooseFree(Spots, Spots, {}), static_cast<int32>(INDEX_NONE));
+	return true;
+}
+
 // FR-4, T-2: the game mode uses the rule, so four joining players get four different starts.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSpawnWorldTest, "MultiplayerBase.Spawn.FourPlayersGetFourStarts",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)

@@ -4,7 +4,7 @@ Status: draft · Updated: 2026-12-18
 
 ## In short
 
-What you can change in the game without writing code. For now that is the map: a grey floor with walls and the spots where players appear.
+What you can change in the game without writing code. For now that is the map: a grey floor with walls, the spots where players appear and, if you want, the spots where pickups lie.
 
 ## Make the grey map (once)
 
@@ -35,6 +35,16 @@ Distances are in centimetres. Set each object's Location, Rotation and Scale in 
 
 5. File → Save Current Level As → under **Content**, make a folder `Maps` and save as `Arena`. The name and folder must match exactly.
 
+## Choose where pickups lie (optional)
+
+Without this, the game uses nine built-in spots: the middle and eight around it.
+
+1. Open `Arena`, then use the add button and search for **Target Point**.
+2. Place at least six, each about 80 above the floor (Z = 80) and at least 200 apart. Five get a pickup, and the others are where a collected one can go.
+3. Save the level.
+
+Once the map has any Target Point, pickups use only those spots. With fewer than six, there is one pickup less than there are spots.
+
 ## Try it with two players
 
 **In the editor:** open the menu with three dots next to the Play button. Set **Number of Players** to 2 and **Net Mode** to **Play As Listen Server**, then press Play. Click in a window to control it; Shift+F1 frees the mouse, Esc stops.
@@ -52,17 +62,18 @@ What you should see, both ways:
 
 Points count only while a round is being played, so use two players:
 
-- A sphere lies in the middle of the map, and both windows show it in the same place.
+- Five spheres lie on the map, one of them in the middle, and both windows show them in the same places.
 - The top left lists `Player 1: 0` and `Player 2: 0`; your own line ends in `(you)`.
-- Walk into the sphere. Your score goes up by one in both windows, and the sphere jumps to another spot.
-- Collect a few with each player. Both windows always show the same numbers and the same sphere position.
+- Walk into a sphere. Your score goes up by one in both windows, and that sphere jumps to a spot that had none.
+- Collect a few with each player. Both windows always show the same numbers and the same sphere positions.
+- Run both players into one sphere together, from opposite sides. Only one of them gets the point.
 
 ## Watch one round
 
 A round takes three minutes. Use two separate games ("Play two instances" in the README), so that the second player joins when you choose.
 
-- With only the host in, the yellow line says `Waiting for players`, and walking into the sphere gives no point.
+- With only the host in, the yellow line says `Waiting for players`, and walking into a sphere gives no point.
 - When the second player joins, both windows show `Time left 3:00` counting down, the same time in both.
 - Collect a few points with each player.
-- At `0:00` both windows say `Round over, next in 0:10`. The scores stay, and the sphere gives no point.
+- At `0:00` both windows say `Round over, next in 0:10`. The scores stay, and the spheres give no point.
 - Ten seconds later a new round starts and both scores are 0.

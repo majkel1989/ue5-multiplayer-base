@@ -23,7 +23,7 @@ public:
 
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** Places the prototype's one pickup and listens for who touches it. */
+	/** Places one pickup on a free spot and listens for who touches it. Null when no spot is free. */
 	AMultiplayerBasePickup* SpawnPickup();
 
 	/** Moves the round on and tells every player where it stands. */
@@ -38,6 +38,12 @@ private:
 
 	void StartRound();
 	void MovePickup(AMultiplayerBasePickup* Pickup);
+
+	/** Where pickups can lie: the map's Target Points, or built-in places when it has none. */
+	TArray<FVector> PickupSpots() const;
+
+	/** A spot without a pickup, away from the players and from Avoid. False when every spot is taken. */
+	bool FindFreeSpot(TArray<FVector> Avoid, FVector& OutSpot) const;
 
 	FRoundRules Round;
 };

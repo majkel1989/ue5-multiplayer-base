@@ -23,6 +23,9 @@ public:
 	/** Fires on the host only. */
 	FOnTouched OnTouched;
 
+	/** Whether the pawn reaches the pickup where it lies now. */
+	bool IsTouching(const APawn& Pawn) const;
+
 private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USphereComponent> Touch;

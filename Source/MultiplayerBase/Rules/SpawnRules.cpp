@@ -20,3 +20,26 @@ int32 FSpawnRules::ChooseFarthest(TConstArrayView<FVector> Spots, TConstArrayVie
 	}
 	return Best;
 }
+
+int32 FSpawnRules::ChooseFree(
+	TConstArrayView<FVector> Spots, TConstArrayView<FVector> Taken, TConstArrayView<FVector> Avoid)
+{
+	// Closer than this to a spot is lying on it.
+	constexpr double SameSpot = 100.0;
+
+	TArray<FVector> Free;
+	TArray<int32> FreeIndices;
+	for (int32 Index = 0; Index < Spots.Num(); ++Index)
+	{
+		const bool bTaken = Taken.ContainsByPredicate(
+			[&Spots, Index](const FVector& Location) { return FVector::Dist(Spots[Index], Location) < SameSpot; });
+		if (!bTaken)
+		{
+			Free.Add(Spots[Index]);
+			FreeIndices.Add(Index);
+		}
+	}
+
+	const int32 Chosen = ChooseFarthest(Free, Avoid);
+	return Chosen == INDEX_NONE ? INDEX_NONE : FreeIndices[Chosen];
+}
