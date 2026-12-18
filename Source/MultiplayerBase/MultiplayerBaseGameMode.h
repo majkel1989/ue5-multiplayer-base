@@ -53,8 +53,11 @@ private:
 	/** Where pickups can lie: the map's Target Points, or built-in places when it has none. */
 	TArray<FVector> PickupSpots() const;
 
-	/** A spot without a pickup, away from the players and from Avoid. False when every spot is taken. */
-	bool FindFreeSpot(TArray<FVector> Avoid, FVector& OutSpot) const;
+	/**
+	 * A spot without a pickup, away from the players and from Avoid; a high one first if bMayBeHigh.
+	 * False when there is none.
+	 */
+	bool FindFreeSpot(TArray<FVector> Avoid, bool bMayBeHigh, FVector& OutSpot) const;
 
 	FRoundRules Round;
 };

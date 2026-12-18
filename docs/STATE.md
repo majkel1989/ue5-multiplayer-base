@@ -9,9 +9,9 @@
 - **Lifecycle phase:** 6 Build and verify (phases 1 to 4 approved 2026-12-18; phase 5 is covered by the first task)
 - **Stage:** build
 - **Phase:** n/a (Lite)
-- **Current task:** none; T-1 to T-11, T-13 and T-14 done, 13 of 15 (T-13 to T-15 added at the T-4 playtest)
+- **Current task:** none; T-1 to T-11 and T-13 to T-15 done, 14 of 15 (T-13 to T-15 added at the T-4 playtest)
 - **Last release:** none yet
-- **Next action:** `/blueprint build` for T-15 — high pickups reachable only with a jump boost (standard tier), in a fresh session
+- **Next action:** `/blueprint build` for T-12 — final playtest gate with a packaged build (standard tier), in a fresh session
 
 ## Blueprint
 
@@ -32,6 +32,8 @@ Other documents: the owner's idea brief `docs/idea-brief.md` (input for every pl
 
 ## Recent
 
+- 2026-12-18 — T-15 done: two platforms on the map, their pickups reached only with the jump boost (owner-reported)
+- 2026-12-18 — T-15 code done: plain pickups take the high spots, boosts stay on the floor (build and 47 tests pass); waiting on the owner's platforms and check
 - 2026-12-18 — T-14 done: both boosts, their end and smooth movement checked with two players (owner-reported)
 - 2026-12-18 — T-14 code done: speed and jump boost pickups granted and ended by the host, without pulling the player back (build and 44 tests pass); waiting on the owner's check
 - 2026-12-18 — T-13 done: camera zoom, walls and the first-person toggle checked with two players (owner-reported)

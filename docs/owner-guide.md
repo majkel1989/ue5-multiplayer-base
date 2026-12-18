@@ -43,7 +43,39 @@ Without this, the game uses nine built-in spots: the middle and eight around it.
 2. Place at least six, each about 80 above the floor (Z = 80) and at least 200 apart. Five get a pickup, and the others are where a collected one can go.
 3. Save the level.
 
-Once the map has any Target Point, pickups use only those spots. With fewer than six, there is one pickup less than there are spots.
+Once the map has a Target Point on the floor, pickups use only the spots you marked. With fewer than six floor spots, there are fewer pickups than usual. Platform spots (below) do not count as floor spots.
+
+## Put pickups up high
+
+Two platforms, each with a spot that only a player with the jump boost (blue cone) can reach. Build first, then open `Arena` in the editor.
+
+1. Add two cubes:
+
+   | What | Location (X, Y, Z) | Scale (X, Y, Z) |
+   |---|---|---|
+   | platform | 450, 450, 75 | 3, 3, 1.5 |
+   | platform | -450, -450, 75 | 3, 3, 1.5 |
+
+2. Use the add button, search for **Target Point**, and place one on each platform:
+
+   | Location (X, Y, Z) |
+   |---|
+   | 450, 450, 230 |
+   | -450, -450, 230 |
+
+3. Save the level.
+
+Any Target Point higher than Z = 150 counts as high. White pickups take the high spots first; the cube and the cone always stay on the floor. If you marked no floor spots yourself, the nine built-in ones are still used.
+
+## Reach a high pickup
+
+Run `./scripts/play.ps1 -Role host`, then `./scripts/play.ps1 -Role join`, and try in the joined window while a round is being played.
+
+- Each platform has a white sphere above it.
+- Without a boost, run and jump at a platform from several sides: you never get up and never get the point.
+- With only the speed boost (orange cube): the same.
+- Take the blue cone and, within 8 seconds, jump onto a platform: you land on it and get the point.
+- After a white sphere is collected elsewhere, an empty platform gets a sphere again.
 
 ## Try it with two players
 

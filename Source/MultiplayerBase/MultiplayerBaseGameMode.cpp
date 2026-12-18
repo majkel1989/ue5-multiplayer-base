@@ -94,8 +94,14 @@ void AMultiplayerBaseGameMode::StartPlay()
 {
 	Super::StartPlay();
 
-	// One spot stays free, so that a collected pickup has somewhere else to go.
-	const int32 Count = FMath::Min(Settings.PickupCount, FMath::Max(PickupSpots().Num() - 1, 1));
+	// One floor spot stays free, so that a collected pickup has somewhere else to go, a boost included. High spots
+	// do not add room: what lies up there comes down when it is collected.
+	int32 Floor = 0;
+	for (const FVector& Spot : PickupSpots())
+	{
+		Floor += FSpawnRules::IsHigh(Spot) ? 0 : 1;
+	}
+	const int32 Count = FMath::Min(Settings.PickupCount, FMath::Max(Floor - 1, 1));
 	if (Count < Settings.PickupCount)
 	{
 		UE_LOG(LogMultiplayerBase, Warning, TEXT("The map has room for %d pickups, not %d"), Count,
@@ -202,14 +208,15 @@ TArray<FVector> AMultiplayerBaseGameMode::PickupSpots() const
 	{
 		Spots.Add(It->GetActorLocation());
 	}
-	if (Spots.IsEmpty())
+	// A map that marks only its platforms keeps the built-in floor spots.
+	if (!Spots.ContainsByPredicate([](const FVector& Spot) { return !FSpawnRules::IsHigh(Spot); }))
 	{
 		Spots.Append(BuiltInSpots, UE_ARRAY_COUNT(BuiltInSpots));
 	}
 	return Spots;
 }
 
-bool AMultiplayerBaseGameMode::FindFreeSpot(TArray<FVector> Avoid, FVector& OutSpot) const
+bool AMultiplayerBaseGameMode::FindFreeSpot(TArray<FVector> Avoid, bool bMayBeHigh, FVector& OutSpot) const
 {
 	TArray<FVector> Taken;
 	for (TActorIterator<AMultiplayerBasePickup> It(GetWorld()); It; ++It)
@@ -222,7 +229,7 @@ bool AMultiplayerBaseGameMode::FindFreeSpot(TArray<FVector> Avoid, FVector& OutS
 	}
 
 	const TArray<FVector> Spots = PickupSpots();
-	const int32 Chosen = FSpawnRules::ChooseFree(Spots, Taken, Avoid);
+	const int32 Chosen = FSpawnRules::ChoosePickupSpot(Spots, Taken, Avoid, bMayBeHigh);
 	if (!Spots.IsValidIndex(Chosen))
 	{
 		return false;
@@ -235,7 +242,7 @@ void AMultiplayerBaseGameMode::MovePickup(AMultiplayerBasePickup* Pickup)
 {
 	// Its own spot counts as taken, so it always reappears elsewhere.
 	FVector Spot;
-	if (FindFreeSpot({Pickup->GetActorLocation()}, Spot))
+	if (FindFreeSpot({Pickup->GetActorLocation()}, Pickup->GetBoost() == EBoost::None, Spot))
 	{
 		Pickup->SetActorLocation(Spot);
 	}
@@ -244,7 +251,8 @@ void AMultiplayerBaseGameMode::MovePickup(AMultiplayerBasePickup* Pickup)
 AMultiplayerBasePickup* AMultiplayerBaseGameMode::SpawnPickup(EBoost Boost)
 {
 	FVector Spot;
-	if (!FindFreeSpot({}, Spot))
+	// Boosts stay on the floor: the jump boost is what gets a player up (FR-12.b).
+	if (!FindFreeSpot({}, Boost == EBoost::None, Spot))
 	{
 		return nullptr;
 	}

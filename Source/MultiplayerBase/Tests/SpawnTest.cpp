@@ -43,6 +43,26 @@ bool FSpawnFreeSpotTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// FR-12.b: only a pickup that may lie high goes to a high spot, and it takes a free one first.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSpawnHighSpotTest, "MultiplayerBase.Spawn.HighSpotsAreForSomePickups",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSpawnHighSpotTest::RunTest(const FString& Parameters)
+{
+	const TArray<FVector> Spots = {FVector(0, 0, 80), FVector(1000, 0, 80), FVector(500, 500, 230)};
+	const int32 None = INDEX_NONE;
+
+	TestEqual(TEXT("the high spot first"), FSpawnRules::ChoosePickupSpot(Spots, {}, {}, true), 2);
+	TestEqual(TEXT("others stay on the floor"), FSpawnRules::ChoosePickupSpot(Spots, {}, {}, false), 0);
+	TestEqual(TEXT("the floor when the high spot is taken"),
+		FSpawnRules::ChoosePickupSpot(Spots, {Spots[2]}, {Spots[0]}, true), 1);
+	TestEqual(TEXT("not onto a player standing up there"),
+		FSpawnRules::ChoosePickupSpot(Spots, {}, {FVector(500, 500, 240)}, true), 0);
+	TestEqual(TEXT("never high, even with the floor full"),
+		FSpawnRules::ChoosePickupSpot(Spots, {Spots[0], Spots[1]}, {}, false), None);
+	return true;
+}
+
 // FR-4, T-2: the game mode uses the rule, so four joining players get four different starts.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSpawnWorldTest, "MultiplayerBase.Spawn.FourPlayersGetFourStarts",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)

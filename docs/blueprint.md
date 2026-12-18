@@ -332,14 +332,20 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-15 — High pickups reachable only with a jump boost
-- Status: todo
+- Status: done
 - Why: FR-12.b
 - Depends on: T-14
 - Do: a few pickup spots placed high on simple platforms (the owner's editor steps, written out); the height sits between the normal and the boosted jump
 - Done when: FR-12.b holds
 - Verify: owner: try to reach a high pickup without and with the jump boost
 - Size: S · Model: standard
-- Evidence: —
+- Evidence (2026-12-18):
+  - FR-12.b in a test, verified: `MultiplayerBase.Pickup.HighOneNeedsTheJumpBoost` runs and jumps a character at a 150 cm platform from 15 distances: never touches the pickup without the jump boost (with or without speed), does with it
+  - which pickups lie high, verified: `MultiplayerBase.Spawn.HighSpotsAreForSomePickups` and `.Pickup.SomeLieHigh` (two high spots filled by plain pickups, boosts stay on the floor, every collected pickup still finds a spot)
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 47 passed, 0 failed; the two spot tests failed against a stub first
+  - the platforms on the owner's map, reached only with the boost, verified: owner-reported "Added, all passed" after `docs/owner-guide.md`, "Put pickups up high" and "Reach a high pickup"
+  - note: a spot higher than Z = 150 is high; high spots do not raise the number of pickups; a map that marks only high spots keeps the built-in floor spots
+  - independent check: not required
 
 ### T-12 — Final playtest gate with a packaged build
 - Status: todo

@@ -1,5 +1,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/TargetPoint.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameSession.h"
@@ -18,6 +20,7 @@
 #include "MultiplayerBaseMovement.h"
 #include "MultiplayerBasePickup.h"
 #include "Rules/ScoreRules.h"
+#include "Rules/SpawnRules.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -158,6 +161,123 @@ bool FPickupSpotsTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("one point"), Player->GetPlayerState()->GetScore(), 1.0f);
 	TestTrue(TEXT("still on marked spots"), OnMarkedSpots(Playing.PickupLocations()));
 	TestTrue(TEXT("no two on one spot"), AllApart(Playing.PickupLocations()));
+	return true;
+}
+
+// FR-12.b: two high spots on the map get plain pickups. Boosts stay on the floor, so the jump boost can always
+// be had, and the built-in floor spots are used as long as the map marks no floor spot of its own.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupHighTest, "MultiplayerBase.Pickup.SomeLieHigh",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FPickupHighTest::RunTest(const FString& Parameters)
+{
+	const FPlayingWorld Playing;
+	for (const double Side : {-450.0, 450.0})
+	{
+		Playing.World->SpawnActor<ATargetPoint>(FVector(Side, Side, 230), FRotator::ZeroRotator);
+	}
+	AMultiplayerBaseGameMode* GameMode = Playing.World->SpawnActor<AMultiplayerBaseGameMode>();
+	// More than the map has room for: one floor spot must stay free for a boost to move to.
+	GameMode->Settings.PickupCount = 50;
+	AddExpectedMessage(TEXT("room for"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	GameMode->StartPlay();
+	GameMode->AdvanceRound(0.0f, 2);
+
+	const auto CheckPlaces = [this, &Playing]()
+	{
+		int32 High = 0;
+		int32 Total = 0;
+		for (TActorIterator<AMultiplayerBasePickup> It(Playing.World); It; ++It, ++Total)
+		{
+			if (FSpawnRules::IsHigh(It->GetActorLocation()))
+			{
+				++High;
+				TestTrue(TEXT("no boost lies high"), It->GetBoost() == EBoost::None);
+			}
+		}
+		TestEqual(TEXT("one fewer than the nine floor spots"), Total, 8);
+		TestEqual(TEXT("both high spots are in use"), High, 2);
+		TestTrue(TEXT("no two on one spot"), AllApart(Playing.PickupLocations()));
+	};
+	CheckPlaces();
+
+	// Every pickup in turn: each still finds somewhere to go.
+	AMultiplayerBaseCharacter* Player = Playing.SpawnPlayer(FVector(3000, 3000, 100));
+	for (TActorIterator<AMultiplayerBasePickup> It(Playing.World); It; ++It)
+	{
+		const FVector Before = It->GetActorLocation();
+		Player->SetActorLocation(Before);
+		TestTrue(TEXT("a collected pickup moves"), FVector::Dist(Before, It->GetActorLocation()) > 100.0);
+		Player->SetActorLocation(FVector(3000, 3000, 100));
+	}
+	CheckPlaces();
+	return true;
+}
+
+namespace
+{
+	/** An engine cube, for a floor or a platform of the given size. */
+	void SpawnBlock(UWorld* World, const FVector& Center, const FVector& Scale)
+	{
+		AStaticMeshActor* Block = World->SpawnActor<AStaticMeshActor>(Center, FRotator::ZeroRotator);
+		UStaticMeshComponent* Mesh = Block->GetStaticMeshComponent();
+		Mesh->SetMobility(EComponentMobility::Movable);
+		Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+		Block->SetActorScale3D(Scale);
+	}
+} // namespace
+
+// FR-12.b: with the platform and the spot of the owner guide, running and jumping reaches the pickup only with the
+// jump boost. Real movement, taking off from many distances.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupReachTest, "MultiplayerBase.Pickup.HighOneNeedsTheJumpBoost",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FPickupReachTest::RunTest(const FString& Parameters)
+{
+	const FPlayingWorld Playing;
+	SpawnBlock(Playing.World, FVector(0, 0, -50), FVector(30, 30, 1));
+	SpawnBlock(Playing.World, FVector(0, 0, 75), FVector(3, 3, 1.5));
+	const AMultiplayerBasePickup* Pickup =
+		Playing.World->SpawnActor<AMultiplayerBasePickup>(FVector(0, 0, 230), FRotator::ZeroRotator);
+
+	// One run at the platform, jumping at JumpAt; true when the player touched the pickup.
+	const auto Reaches = [&Playing, Pickup](EBoost Boost, double JumpAt)
+	{
+		AMultiplayerBaseCharacter* Player = Playing.SpawnPlayer(FVector(-700, 0, 100));
+		Player->GetCharacterMovement()->bRunPhysicsWithNoController = true;
+		Player->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+		Player->GrantBoost(Boost);
+		bool bTouched = false;
+		for (int32 Frame = 0; Frame < 180 && !bTouched; ++Frame)
+		{
+			const double X = Player->GetActorLocation().X;
+			// Stop over the middle, so that a jump that clears the edge does not carry past.
+			if (X < 0.0)
+			{
+				Player->AddMovementInput(FVector::ForwardVector);
+			}
+			if (X >= JumpAt)
+			{
+				Player->Jump();
+			}
+			++GFrameCounter;
+			Playing.World->Tick(LEVELTICK_All, 1.0f / 60.0f);
+			bTouched = Pickup->IsTouching(*Player);
+		}
+		Player->Destroy();
+		return bTouched;
+	};
+
+	int32 Normal = 0;
+	int32 Boosted = 0;
+	for (double JumpAt = -600.0; JumpAt <= -180.0; JumpAt += 30.0)
+	{
+		Normal += Reaches(EBoost::None, JumpAt) ? 1 : 0;
+		Normal += Reaches(EBoost::Speed, JumpAt) ? 1 : 0;
+		Boosted += Reaches(EBoost::Jump, JumpAt) ? 1 : 0;
+	}
+	TestEqual(TEXT("never without the jump boost"), Normal, 0);
+	TestTrue(TEXT("with the jump boost"), Boosted > 0);
 	return true;
 }
 

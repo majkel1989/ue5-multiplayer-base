@@ -42,7 +42,7 @@ To try it on one machine, after a build, from the project folder, open a window 
 
 `-Role host` and `-Role join` skip the start screen; `-Address` says whom to join, and `-OtherVersion` makes that window a different version, which a host refuses.
 
-Every pickup gives a point. The orange cube also makes you run faster for 8 seconds, and the blue cone makes you jump higher for 8 seconds.
+Every pickup gives a point. The orange cube also makes you run faster for 8 seconds, and the blue cone makes you jump higher for 8 seconds. With that jump you can reach the pickups on the platforms.
 
 Controls: W, A, S, D to move, the mouse to look, Space to jump, the mouse wheel to move the camera nearer or farther, V to switch between third-person and first-person. Click in a window to give it the mouse; Alt+Tab to get it back; Alt+F4 closes a game window.
 
@@ -53,7 +53,7 @@ The host's game reads these from `Config/DefaultGame.ini`, section `[Multiplayer
 | Name | Default | Allowed |
 |---|---|---|
 | `RoundSeconds` | 180 | 10 to 3600, whole |
-| `PickupCount` | 5 | 1 to 50, whole; at most one fewer than the map has spots |
+| `PickupCount` | 5 | 1 to 50, whole; at most one fewer than the map has floor spots |
 | `PointsPerPickup` | 1 | 1 to 100, whole |
 | `PlayerLimit` | 4 | 2 to 4 |
 | `RunningSpeed` | 7 | 2 to 20, metres per second |
