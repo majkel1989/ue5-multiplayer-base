@@ -101,19 +101,19 @@ Requirements after the prototype playtest may change: that is what the prototype
 - **D-3** A blank C++ project with basic shapes (Owner decides; decided 2026-12-18) — everything in the repository is ours and explainable, and nothing has to be stripped out by a later game. Alternatives: the Third Person template (faster to a moving mannequin, brings template assets); the newer Mover and Iris systems (less documented, status in this version unverified). Switch when: the character and camera cost more than a session at the prototype.
 - **D-4** One player hosts and plays, the others join by address; no online platform, no dedicated server (Owner decides; decided 2026-12-18) — no accounts, no outside service, no cost. Consequence: play over the internet needs port forwarding or a VPN (Q-3), and the session ends when the host quits.
 - **D-5** The host's game is the only authority for admission, pickups, points, timer, round state and winner (Recommended, and the owner asked for the authority model to be stated) — it is the engine's normal model and makes FR-5.c hold by construction.
-- **D-6** The established replication and character movement systems, not Iris or Mover (Recommended) — the most documented path for a first game project. Whether Iris is on by default in 5.9 is unverified; the first task checks and pins the setting.
+- **D-6** The established replication and character movement systems, not Iris or Mover (Recommended) — the most documented path for a first game project. Checked in T-1 (2026-12-18): Iris is off by default in the 5.9.0 source (`IrisConfig.cpp`); pinned off in `Config/DefaultEngine.ini` and the Iris plugin is disabled.
 - **D-7** Rule logic in plain C++ classes apart from engine classes (Recommended) — so it can be tested in milliseconds without a world; the same idea as keeping domain logic apart from infrastructure.
 - **D-8** No spending and nothing sold (Owner decides; decided 2026-12-18) — free engine licence, Visual Studio Community, Git. Anything that would cost money is brought to the owner first. Source: https://www.unrealengine.com/en-US/faq (checked 2026-12-18).
 - **D-9** Ask before each commit, never push without asking, pull requests off (Owner decides; from the owner's standing answers) — the repository is local only (Q-2).
 
-- **A-1** The installed 5.9.0 builds a C++ project with the installed Visual Studio. Validated in T-1 by building an empty project. If wrong: install the toolset Epic lists, or fall back to 5.8 under D-2. State: open
+- **A-1** The installed 5.9.0 builds a C++ project with the installed Visual Studio. Validated in T-1 by building an empty project. If wrong: install the toolset Epic lists, or fall back to 5.8 under D-2. State: confirmed 2026-12-18 (Visual Studio 2022, toolset 14.44)
 - **A-2** An installed (launcher) engine build can host a listen server that others join by address; only a dedicated server needs a source build. Common knowledge, not confirmed on an Epic page. Validated in T-2. State: open
 - **A-3** The engine's test tooling can start a server and a client and run a test against them unattended from the command line (Epic documents an editor-only network test fixture in its CQTest framework; headless use is unverified). Validated in T-5. If wrong: a script starts two game instances and checks their logs, or the check becomes a written manual step at each scoring change. State: open
 - **A-4** The owner does the editor-only steps (map, pressing Play, playtests) from written instructions. Validated in T-2. If wrong: more is built from code. State: open
 - **A-5** Windows PC with keyboard and mouse is enough for everyone who will play. Validated at T-4 by asking the playtesters. State: open
 - **A-6** A player who joins mid-round is let in at zero points. Validated at the final playtest. If unwanted: late joiners wait for the next round. State: open
 - **A-7** Friends can run a packaged build made with the installed engine without installing the engine. Validated in T-12. State: open
-- **A-8** The few binary files (one map, a handful of assets) can live in plain git without large-file storage. Validated in T-1 by their size. State: open
+- **A-8** The few binary files (one map, a handful of assets) can live in plain git without large-file storage. Validated by their size once they exist: T-1 created none, so this moves to T-2 (the first map). State: open
 
 - **Q-1** Third-person or top-down camera? Owner decides, at the prototype playtest. Default: third-person. Blocks nothing before T-4. State: open
 - **Q-2** Should the repository get a GitHub remote? Owner decides. Default: local only, pull requests off. Blocks nothing. State: open
@@ -124,13 +124,17 @@ Requirements after the prototype playtest may change: that is what the prototype
 The first four tasks are the prototype. T-4 is a gate: nothing after it is built until the owner has played.
 
 ### T-1 — Empty project that builds and tests from the command line
-- Status: todo
+- Status: done
 - Why: enabler — everything else needs a pinned, building project; settles A-1 and A-8
 - Do: initialise git with `.gitignore` and `.gitattributes`; create a blank C++ project pinned to 5.9 with its plugins listed explicitly; check and pin the replication system setting (D-6); add the build script and the test script with one trivial passing test; add `.clang-format`; write a short `CLAUDE.md` and README with the commands
 - Done when: the build script exits 0 on a clean checkout; the test script runs the trivial test and reports it passed; no file contains a user-specific path
 - Verify: run both scripts; search the repository for the user folder name
 - Size: M · Model: standard
-- Evidence: —
+- Evidence (2026-12-18):
+  - build verified: `./scripts/build.ps1` exit 0 in a clean copy of the files git would commit
+  - test verified: `./scripts/test.ps1` in that copy, `Success MultiplayerBase.Smoke`, 1 passed, exit 0; it exits 1 with no matching test, and with Iris turned on in the copy (1 failed)
+  - paths verified: case-insensitive search of those files for the user name and user folders found nothing
+  - independent check: not required
 
 ### T-2 — Prototype: two players move on a grey map
 - Status: todo

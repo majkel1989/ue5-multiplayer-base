@@ -1,0 +1,17 @@
+# Follows Epic's C++ coding standard: tabs, Allman braces, no forced line length.
+BasedOnStyle: Microsoft
+Language: Cpp
+UseTab: ForContinuationAndIndentation
+ContinuationIndentWidth: 4
+IndentWidth: 4
+TabWidth: 4
+ColumnLimit: 0
+AlignAfterOpenBracket: DontAlign
+BreakBeforeBraces: Allman
+PointerAlignment: Left
+AccessModifierOffset: -4
+IndentCaseLabels: true
+NamespaceIndentation: All
+AllowShortFunctionsOnASingleLine: Inline
+# Unreal needs the generated header last, so include order stays as written.
+SortIncludes: Never

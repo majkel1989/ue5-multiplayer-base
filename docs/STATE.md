@@ -9,9 +9,9 @@
 - **Lifecycle phase:** 6 Build and verify (phases 1 to 4 approved 2026-12-18; phase 5 is covered by the first task)
 - **Stage:** build
 - **Phase:** n/a (Lite)
-- **Current task:** T-1 — Empty project that builds and tests from the command line (todo)
+- **Current task:** T-2 — Prototype: two players move on a grey map (todo); T-1 done, 1 of 12
 - **Last release:** none yet
-- **Next action:** Build the first task in a fresh session: /blueprint build
+- **Next action:** Build T-2 in a fresh session: /blueprint build
 
 ## Blueprint
 
@@ -19,7 +19,7 @@
 |---|---|---|---|
 | start | approved | docs/profile.md | 2026-12-18 |
 | plan | approved | docs/blueprint.md | 2026-12-18 |
-| setup | not started (optional on Lite; the first task writes a short CLAUDE.md) | CLAUDE.md · .claude/ | — |
+| setup | not started (optional on Lite; T-1 wrote a short CLAUDE.md) | CLAUDE.md · .claude/ | — |
 | techdoc | not started (optional until the first build is stable) | docs/technical.md | — |
 | guide | not started (optional until the product can be used end to end) | docs/user-guide.md | — |
 
@@ -32,5 +32,6 @@ Other documents: the owner's idea brief `docs/idea-brief.md` (input for every pl
 
 ## Recent
 
+- 2026-12-18 — T-1 done: the empty project builds and its one test passes from the command line; A-1 confirmed
 - 2026-12-18 — Profile and Lite plan approved by the owner; track Lite confirmed
 - 2026-12-18 — Profile and Lite plan drafted from the idea brief; engine 5.9.0 found installed
