@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "Rules/MatchSettings.h"
 #include "Rules/RoundRules.h"
 
 #include "MultiplayerBaseGameMode.generated.h"
@@ -17,6 +18,9 @@ class AMultiplayerBaseGameMode : public AGameModeBase
 public:
 	AMultiplayerBaseGameMode();
 
+	/** The host's own, from its config file. */
+	FMatchSettings Settings;
+
 	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
 	virtual void SetPlayerDefaults(APawn* PlayerPawn) override;
 	virtual void StartPlay() override;
@@ -25,6 +29,9 @@ public:
 
 	/** Keeps the score of whoever leaves while a round is on (FR-9.a). */
 	virtual void Logout(AController* Exiting) override;
+
+	/** Reads the match settings and applies them, before anyone comes in (FR-10). */
+	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 
 	/** Places one pickup on a free spot and listens for who touches it. Null when no spot is free. */
 	AMultiplayerBasePickup* SpawnPickup();

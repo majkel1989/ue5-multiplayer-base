@@ -6,6 +6,8 @@
 #include "CQTest.h"
 #include "Components/PIENetworkComponent.h"
 #include "Engine/NetConnection.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
@@ -64,6 +66,23 @@ NETWORK_TEST_CLASS(Session, "MultiplayerBase")
 			.ThenServer(TEXT("The place is free again"),
 				[this](FBasePIENetworkComponentState& Host)
 				{ ASSERT_THAT(IsTrue(Ask(Host).IsEmpty())); });
+	}
+
+	// FR-10.a: a client moves at the host's speed, not its own, so that its prediction agrees with the host.
+	TEST_METHOD(ClientRunsAtTheHostsSpeed)
+	{
+		Network
+			.ThenServer(TEXT("The host is set to another speed"),
+				[](FBasePIENetworkComponentState& Host)
+				{ Host.World->GetAuthGameMode<AMultiplayerBaseGameMode>()->Settings.RunningSpeed = 11.0f; })
+			.ThenClientJoins()
+			.UntilClient(TEXT("The joiner's own character has that speed"), 1,
+				[](FBasePIENetworkComponentState& Client)
+				{
+					const APlayerController* Own = Client.World->GetFirstPlayerController();
+					const ACharacter* Character = Own ? Own->GetCharacter() : nullptr;
+					return Character && Character->GetCharacterMovement()->MaxWalkSpeed == 1100.0f;
+				});
 	}
 
 	// FR-9.b: a player who joins mid-round starts at zero in that round. FR-9.a: when they leave, the others see it.

@@ -9,9 +9,9 @@
 - **Lifecycle phase:** 6 Build and verify (phases 1 to 4 approved 2026-12-18; phase 5 is covered by the first task)
 - **Stage:** build
 - **Phase:** n/a (Lite)
-- **Current task:** none; T-1 to T-10 done, 10 of 15 (T-13 to T-15 added at the T-4 playtest)
+- **Current task:** none; T-1 to T-11 done, 11 of 15 (T-13 to T-15 added at the T-4 playtest)
 - **Last release:** none yet
-- **Next action:** `/blueprint build` for T-11 — match settings in a config file (standard tier), in a fresh session
+- **Next action:** `/blueprint build` for T-13 — camera distance and first-person toggle (standard tier), in a fresh session
 
 ## Blueprint
 
@@ -32,6 +32,8 @@ Other documents: the owner's idea brief `docs/idea-brief.md` (input for every pl
 
 ## Recent
 
+- 2026-12-18 — T-11 done: a changed round length applied after a restart, without a rebuild (owner-reported)
+- 2026-12-18 — T-11 code done: the host reads five match settings from `Config/DefaultGame.ini` (build and 33 tests pass); waiting on the owner's check
 - 2026-12-18 — T-10 done: a full game, leaving and the host quitting checked on screen (owner-reported)
 - 2026-12-18 — T-10 code done: a leaver stays listed as left, spectators refused, a lost host returns players to the start screen (build and 29 tests pass); waiting on the owner's check
 - 2026-12-18 — T-9 done: hosting and joining from the start screen checked (owner-reported)

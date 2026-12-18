@@ -283,13 +283,20 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-11 — Match settings in a config file
-- Status: todo
+- Status: done
 - Why: FR-10
 - Do: read round length, pickup count, points per pickup, player limit and running speed (default 7 m/s) from config on the host; validate with defaults; note them in the README. The running speed reaches every player's character, so that a client's own movement prediction uses the same speed as the host
 - Done when: FR-10.a and FR-10.b hold; validation has tests
 - Verify: test script; owner: change the round length in the file, restart, see it apply without a rebuild
 - Size: S · Model: standard
-- Evidence: —
+- Evidence (2026-12-18):
+  - validation has tests, verified: `MultiplayerBase.Match.ReadsEveryValue` and `.BadValuesFallBack`
+  - FR-10.a and FR-10.b reach the game, verified: `MultiplayerBase.Match.ConfigReachesTheGame` (round length, pickups, points, player limit and speed); `MultiplayerBase.Session.ClientRunsAtTheHostsSpeed` (a joined client's own character takes the host's speed)
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 33 passed, 0 failed; the four new tests failed against stubs first
+  - edit the file, restart, no rebuild, verified without screens: with `RoundSeconds=45` and `PickupCount=many` in `Config/DefaultGame.ini`, a headless host logged the fallback to 5 pickups and `round 45 s`, and the round with a joined client started at 0:45; the file was then restored
+  - change the round length in the file, restart, see it apply without a rebuild, verified: owner-reported "All passed" after `docs/owner-guide.md`, "Change the match settings"
+  - note: the player limit moved from `[/Script/Engine.GameSession]` to `[MultiplayerBase.Match]`; where a packaged build reads an edited file is unverified, for T-12
+  - independent check: not required
 
 ### T-13 — Camera distance and first-person toggle
 - Status: todo

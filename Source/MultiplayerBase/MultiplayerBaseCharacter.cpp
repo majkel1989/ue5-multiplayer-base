@@ -12,6 +12,8 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
+#include "Net/UnrealNetwork.h"
+#include "Rules/MatchSettings.h"
 #include "UObject/ConstructorHelpers.h"
 
 AMultiplayerBaseCharacter::AMultiplayerBaseCharacter()
@@ -22,6 +24,8 @@ AMultiplayerBaseCharacter::AMultiplayerBaseCharacter()
 	// The character faces the way it moves; the mouse turns only the camera.
 	bUseControllerRotationYaw = false;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
+	RunSpeed = FMatchSettings().RunningSpeed * 100.0f;
+	GetCharacterMovement()->MaxWalkSpeed = RunSpeed;
 
 	// Engine shapes are 100 units across, so these scales match the capsule.
 	const float Radius = GetCapsuleComponent()->GetUnscaledCapsuleRadius();
@@ -53,6 +57,24 @@ AMultiplayerBaseCharacter::AMultiplayerBaseCharacter()
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(CameraArm);
+}
+
+void AMultiplayerBaseCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(AMultiplayerBaseCharacter, RunSpeed);
+}
+
+void AMultiplayerBaseCharacter::SetRunSpeed(float Speed)
+{
+	RunSpeed = Speed;
+	OnRep_RunSpeed();
+}
+
+void AMultiplayerBaseCharacter::OnRep_RunSpeed()
+{
+	GetCharacterMovement()->MaxWalkSpeed = RunSpeed;
 }
 
 void AMultiplayerBaseCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

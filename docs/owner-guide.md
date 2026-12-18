@@ -108,3 +108,12 @@ Build, close the editor, then run `./scripts/play.ps1 -Role host` once and `./sc
 - While a round is on, close one of the joined windows. The others play on, and their list shows that player as `(left)`.
 - In the start screen window, join again: the freed place lets you in, at 0 points, with the round's time left.
 - Close the host's window. Every other window returns to the start screen and says `The session ended: lost the connection to the host.`
+
+## Change the match settings
+
+No rebuild is needed. The values are in `Config/DefaultGame.ini`, under `[MultiplayerBase.Match]`; the README lists what each allows.
+
+- Change `RoundSeconds=180` to `RoundSeconds=30` and save.
+- Run `./scripts/play.ps1 -Role host`, then `./scripts/play.ps1 -Role join`. The round counts down from 0:30, and you run a little faster than before this change (7 m/s).
+- Close both windows and put `180` back.
+

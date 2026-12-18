@@ -23,6 +23,9 @@ struct FRoundRules
 	static constexpr float PlayingSeconds = 180.0f;
 	static constexpr float ResultsSeconds = 10.0f;
 
+	/** How long the next round is played; the host may set another (FR-10). */
+	float PlayingLength = PlayingSeconds;
+
 	ERoundPhase Phase = ERoundPhase::Waiting;
 	/** Time left in the current phase; nothing while waiting. */
 	float SecondsLeft = 0.0f;

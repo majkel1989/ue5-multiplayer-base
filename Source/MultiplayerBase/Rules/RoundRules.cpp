@@ -28,7 +28,7 @@ bool FRoundRules::Advance(float DeltaSeconds, int32 Players)
 	else
 	{
 		Phase = bEnoughPlayers ? ERoundPhase::Playing : ERoundPhase::Waiting;
-		SecondsLeft = bEnoughPlayers ? PlayingSeconds : 0.0f;
+		SecondsLeft = bEnoughPlayers ? PlayingLength : 0.0f;
 	}
 	return true;
 }

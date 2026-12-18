@@ -1,5 +1,9 @@
 #include "Engine/Engine.h"
 #include "Engine/TargetPoint.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/GameSession.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/ScopeExit.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
@@ -178,6 +182,69 @@ bool FPickupTwoTouchesTest::RunTest(const FString& Parameters)
 
 	TestEqual(TEXT("exactly one point between them"), First->GetScore() + Second->GetScore(), 1.0f);
 	TestTrue(TEXT("the pickup moved away"), FVector::Dist(Together, Pickup->GetActorLocation()) > 200.0);
+	return true;
+}
+
+// FR-10.a, FR-10.b: what the host's config file says is what the game is played with.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMatchConfigTest, "MultiplayerBase.Match.ConfigReachesTheGame",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMatchConfigTest::RunTest(const FString& Parameters)
+{
+	const TCHAR* Section = TEXT("MultiplayerBase.Match");
+	const TPair<const TCHAR*, const TCHAR*> Values[] = {{TEXT("RoundSeconds"), TEXT("60")},
+		{TEXT("PickupCount"), TEXT("3")}, {TEXT("PointsPerPickup"), TEXT("2")}, {TEXT("PlayerLimit"), TEXT("9")},
+		{TEXT("RunningSpeed"), TEXT("9")}};
+
+	TMap<FString, FString> Previous;
+	for (const auto& Value : Values)
+	{
+		FString Old;
+		if (GConfig->GetString(Section, Value.Key, Old, GGameIni))
+		{
+			Previous.Add(Value.Key, Old);
+		}
+		GConfig->SetString(Section, Value.Key, Value.Value, GGameIni);
+	}
+	ON_SCOPE_EXIT
+	{
+		for (const auto& Value : Values)
+		{
+			if (const FString* Old = Previous.Find(Value.Key))
+			{
+				GConfig->SetString(Section, Value.Key, **Old, GGameIni);
+			}
+			else
+			{
+				GConfig->RemoveKey(Section, Value.Key, GGameIni);
+			}
+		}
+	};
+	// The one out-of-range value: nine players.
+	AddExpectedError(TEXT("PlayerLimit"), EAutomationExpectedErrorFlags::Contains, 1);
+
+	const FPlayingWorld Playing;
+	AMultiplayerBaseGameMode* GameMode = Playing.World->SpawnActor<AMultiplayerBaseGameMode>();
+	FString Error;
+	GameMode->InitGame(TEXT("Test"), FString(), Error);
+	GameMode->StartPlay();
+	const AMultiplayerBaseGameState* State = Playing.World->GetGameState<AMultiplayerBaseGameState>();
+	if (!TestNotNull(TEXT("the round is published"), State) || !TestNotNull(TEXT("a session"), GameMode->GameSession.Get()))
+	{
+		return false;
+	}
+
+	TestEqual(TEXT("player limit falls back"), GameMode->GameSession->MaxPlayers, 4);
+	TestEqual(TEXT("pickups"), Playing.PickupLocations().Num(), 3);
+
+	GameMode->AdvanceRound(0.0f, 2);
+	TestEqual(TEXT("round length"), State->SecondsLeft, 60);
+
+	AMultiplayerBaseCharacter* Player = Playing.SpawnPlayer(FVector(3000, 3000, 100));
+	GameMode->SetPlayerDefaults(Player);
+	TestEqual(TEXT("running speed"), Player->GetCharacterMovement()->MaxWalkSpeed, 900.0f);
+	Player->SetActorLocation(TActorIterator<AMultiplayerBasePickup>(Playing.World)->GetActorLocation());
+	TestEqual(TEXT("points per pickup"), Player->GetPlayerState()->GetScore(), 2.0f);
 	return true;
 }
 

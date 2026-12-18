@@ -1,6 +1,7 @@
 #include "GameFramework/GameSession.h"
 #include "GameMapsSettings.h"
 #include "Misc/AutomationTest.h"
+#include "Rules/MatchSettings.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Rules/JoinRules.h"
 
@@ -92,7 +93,14 @@ bool FJoinSettingsTest::RunTest(const FString& Parameters)
 		FString(TEXT("/Engine/Maps/Entry")));
 	TestEqual(TEXT("with the start screen's rules"), UGameMapsSettings::GetGameModeForMapName(TEXT("Entry")),
 		FString(TEXT("/Script/MultiplayerBase.MultiplayerBaseMenuGameMode")));
-	TestEqual(TEXT("four players"), GetDefault<AGameSession>()->MaxPlayers, 4);
+	// FR-3, FR-10.a: the shipped settings are complete and usable, and let four in.
+	TArray<FString> Problems;
+	const FMatchSettings Match = FMatchSettings::Read(
+		[](const TCHAR* Name, FString& OutValue)
+		{ return GConfig->GetString(TEXT("MultiplayerBase.Match"), Name, OutValue, GGameIni); },
+		Problems);
+	TestEqual(TEXT("no problems in the file"), Problems.Num(), 0);
+	TestEqual(TEXT("four players"), Match.PlayerLimit, 4);
 	// FR-3.a: a fifth cannot get in by asking to watch.
 	TestEqual(TEXT("no spectators"), GetDefault<AGameSession>()->MaxSpectators, 0);
 	// FR-9.a, FR-9.c: a game that stops answering is given up on soon.

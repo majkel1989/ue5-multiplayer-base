@@ -44,6 +44,20 @@ To try it on one machine, after a build, from the project folder, open a window 
 
 Controls: W, A, S, D to move, the mouse to look, Space to jump. Click in a window to give it the mouse; Alt+Tab to get it back; Alt+F4 closes a game window.
 
+## Match settings
+
+The host's game reads these from `Config/DefaultGame.ini`, section `[MultiplayerBase.Match]`. Change a value, close the host's window and start it again: no rebuild is needed. What the other players have in their own files does not count.
+
+| Name | Default | Allowed |
+|---|---|---|
+| `RoundSeconds` | 180 | 10 to 3600, whole |
+| `PickupCount` | 5 | 1 to 50, whole; at most one fewer than the map has spots |
+| `PointsPerPickup` | 1 | 1 to 100, whole |
+| `PlayerLimit` | 4 | 2 to 4 |
+| `RunningSpeed` | 7 | 2 to 20, metres per second |
+
+A missing or unusable value falls back to its default. The host's log (`Saved/Logs/Play-host.log` when started with `play.ps1`) says which, and lists the values in use on a line starting `Match:`.
+
 ## Where things are
 
 | Path | What |

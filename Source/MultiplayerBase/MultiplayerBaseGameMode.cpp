@@ -2,6 +2,7 @@
 
 #include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
+#include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/PlayerState.h"
 #include "MultiplayerBase.h"
@@ -9,14 +10,12 @@
 #include "MultiplayerBaseGameState.h"
 #include "MultiplayerBaseHUD.h"
 #include "MultiplayerBasePickup.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Rules/ScoreRules.h"
 #include "Rules/SpawnRules.h"
 
 namespace
 {
-	/** How many pickups lie on the map at once. */
-	constexpr int32 PickupsAtOnce = 5;
-
 	/** The spots on the grey map while nobody has marked any on it. */
 	const FVector BuiltInSpots[] = {FVector(0, 0, 80), FVector(800, 0, 80), FVector(-800, 0, 80),
 		FVector(0, 800, 80), FVector(0, -800, 80), FVector(800, 800, 80), FVector(-800, 800, 80),
@@ -61,8 +60,34 @@ void AMultiplayerBaseGameMode::SetPlayerDefaults(APawn* PlayerPawn)
 {
 	Super::SetPlayerDefaults(PlayerPawn);
 
+	if (AMultiplayerBaseCharacter* Character = Cast<AMultiplayerBaseCharacter>(PlayerPawn))
+	{
+		Character->SetRunSpeed(Settings.RunningSpeed * 100.0f);
+	}
+
 	UE_LOG(LogMultiplayerBase, Log, TEXT("Spawned %s at %s"), *PlayerPawn->GetName(),
 		*PlayerPawn->GetActorLocation().ToCompactString());
+}
+
+void AMultiplayerBaseGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+
+	TArray<FString> Problems;
+	Settings = FMatchSettings::Read(
+		[](const TCHAR* Name, FString& OutValue)
+		{ return GConfig->GetString(TEXT("MultiplayerBase.Match"), Name, OutValue, GGameIni); },
+		Problems);
+	for (const FString& Problem : Problems)
+	{
+		UE_LOG(LogMultiplayerBase, Warning, TEXT("%s"), *Problem);
+	}
+	UE_LOG(LogMultiplayerBase, Log, TEXT("Match: round %d s, %d pickups, %d points each, %d players, %g m/s"),
+		Settings.RoundSeconds, Settings.PickupCount, Settings.PointsPerPickup, Settings.PlayerLimit,
+		Settings.RunningSpeed);
+
+	Round.PlayingLength = Settings.RoundSeconds;
+	GameSession->MaxPlayers = Settings.PlayerLimit;
 }
 
 void AMultiplayerBaseGameMode::StartPlay()
@@ -70,7 +95,12 @@ void AMultiplayerBaseGameMode::StartPlay()
 	Super::StartPlay();
 
 	// One spot stays free, so that a collected pickup has somewhere else to go.
-	const int32 Count = FMath::Min(PickupsAtOnce, FMath::Max(PickupSpots().Num() - 1, 1));
+	const int32 Count = FMath::Min(Settings.PickupCount, FMath::Max(PickupSpots().Num() - 1, 1));
+	if (Count < Settings.PickupCount)
+	{
+		UE_LOG(LogMultiplayerBase, Warning, TEXT("The map has room for %d pickups, not %d"), Count,
+			Settings.PickupCount);
+	}
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
 		SpawnPickup();
@@ -225,7 +255,7 @@ void AMultiplayerBaseGameMode::HandlePickupTouched(AMultiplayerBasePickup* Picku
 	{
 		return;
 	}
-	Scorer->SetScore(Scorer->GetScore() + 1.0f);
+	Scorer->SetScore(Scorer->GetScore() + Settings.PointsPerPickup);
 	// The engine sends player states only once a second; a score is wanted on every screen at once (FR-7.b).
 	Scorer->ForceNetUpdate();
 	UE_LOG(LogMultiplayerBase, Log, TEXT("%s collected the pickup, score %d"), *Pawn->GetName(),
