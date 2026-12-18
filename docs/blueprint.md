@@ -267,13 +267,20 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-10 — Player limit, leaving, late joining, host quitting
-- Status: todo
+- Status: done
 - Why: FR-3, FR-9
 - Do: refuse the fifth player on the server with a reason the client shows; mark a departed player on the scoreboard; late joiners start at zero; clients return to the start screen with a message when the host is gone
 - Done when: FR-3.a, FR-3.b, FR-9.a, FR-9.b and FR-9.c hold
 - Verify: test script (admission rule); owner: five instances on one machine, then quit a client, then quit the host
 - Size: M · Model: standard
-- Evidence: —
+- Evidence (2026-12-18):
+  - FR-3.a, FR-3.b verified in a test: `MultiplayerBase.Session.FourPlayersFillTheGame` (four in, a fifth and a spectator refused, four stay, a freed place opens); the fifth player's "session full" message was seen with separate processes in T-9
+  - FR-9.a verified: `MultiplayerBase.Round.LeaverStaysOnTheScoreboard`, `.Score.PlayerWhoLeft` and `.Session.LateJoinerStartsAtZeroAndIsShownAsLeft`; with separate processes a client closed its window, the host noted it and the other client stayed connected. The `(left)` line on screen: owner-reported "All passed" after `docs/owner-guide.md`, "A full game, leaving and quitting"
+  - FR-9.b verified in a test: `MultiplayerBase.Session.LateJoinerStartsAtZeroAndIsShownAsLeft`
+  - FR-9.c verified with separate processes: the client was back on the start screen's map 1 s after the host closed and 15 s after it was killed, with "The session ended: lost the connection to the host." in its log. The message on screen: owner-reported, in the same check
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 29 passed, 0 failed; the six new or changed tests failed first
+  - note: a silent player or host is now given up on after 15 s (was 60 s); spectators are refused
+  - independent check: not required
 
 ### T-11 — Match settings in a config file
 - Status: todo

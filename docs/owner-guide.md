@@ -98,3 +98,13 @@ Build, close the editor, then run `./scripts/play.ps1 -Role menu` twice. Alt+Tab
 - Type `127.0.0.1:7999` and press Join: after about 15 seconds it says nothing answered. This is also what a host that is not running looks like.
 - Run `./scripts/play.ps1 -Role menu -OtherVersion` and join the host: it says the host runs a different version.
 - A full session needs five windows: with four in, the fifth is told the session is full.
+
+## A full game, leaving and quitting
+
+Build, close the editor, then run `./scripts/play.ps1 -Role host` once and `./scripts/play.ps1 -Role join` three times, waiting for each window to reach the map. Five games at once need a fair amount of memory.
+
+- Every window lists four players.
+- Run `./scripts/play.ps1 -Role menu`, type `localhost` and press Join: it says the session is full, and the four carry on.
+- While a round is on, close one of the joined windows. The others play on, and their list shows that player as `(left)`.
+- In the start screen window, join again: the freed place lets you in, at 0 points, with the round's time left.
+- Close the host's window. Every other window returns to the start screen and says `The session ended: lost the connection to the host.`

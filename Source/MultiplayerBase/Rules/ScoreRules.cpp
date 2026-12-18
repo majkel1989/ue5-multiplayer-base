@@ -6,7 +6,8 @@ namespace
 	void SortByJoining(TArray<FScoreRules::FEntry>& Entries)
 	{
 		Entries.Sort(
-			[](const FScoreRules::FEntry& A, const FScoreRules::FEntry& B) { return A.PlayerId < B.PlayerId; });
+			[](const FScoreRules::FEntry& A, const FScoreRules::FEntry& B)
+			{ return A.PlayerId < B.PlayerId; });
 	}
 
 	FString Name(int32 Index, const FScoreRules::FEntry& Entry)
@@ -22,8 +23,9 @@ TArray<FString> FScoreRules::Lines(TArray<FEntry> Entries)
 	TArray<FString> Result;
 	for (const FEntry& Entry : Entries)
 	{
-		Result.Add(FString::Printf(TEXT("Player %d: %d%s"), Result.Num() + 1, Entry.Score,
-			Entry.bIsViewer ? TEXT(" (you)") : TEXT("")));
+		const TCHAR* Mark = Entry.bLeft ? TEXT(" (left)") : Entry.bIsViewer ? TEXT(" (you)")
+																			: TEXT("");
+		Result.Add(FString::Printf(TEXT("Player %d: %d%s"), Result.Num() + 1, Entry.Score, Mark));
 	}
 	return Result;
 }
@@ -34,6 +36,10 @@ TArray<int32> FScoreRules::Winners(const TArray<FEntry>& Entries)
 	int32 Best = MIN_int32;
 	for (const FEntry& Entry : Entries)
 	{
+		if (Entry.bLeft)
+		{
+			continue;
+		}
 		if (Entry.Score > Best)
 		{
 			Best = Entry.Score;
@@ -60,7 +66,7 @@ FString FScoreRules::Result(const TArray<int32>& WinnerIds, TArray<FEntry> Entri
 	TOptional<int32> Points;
 	for (int32 Index = 0; Index < Entries.Num(); ++Index)
 	{
-		if (WinnerIds.Contains(Entries[Index].PlayerId))
+		if (!Entries[Index].bLeft && WinnerIds.Contains(Entries[Index].PlayerId))
 		{
 			Names.Add(Name(Index, Entries[Index]));
 			Points = Entries[Index].Score;

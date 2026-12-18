@@ -83,6 +83,21 @@ void AMultiplayerBaseGameMode::Tick(float DeltaSeconds)
 	AdvanceRound(DeltaSeconds, GetNumPlayers());
 }
 
+void AMultiplayerBaseGameMode::Logout(AController* Exiting)
+{
+	AMultiplayerBaseGameState* State = GetGameState<AMultiplayerBaseGameState>();
+	const APlayerState* Player = Exiting ? Exiting->PlayerState.Get() : nullptr;
+	if (State && Player && Round.Phase != ERoundPhase::Waiting)
+	{
+		State->Departed.Add({Player->GetPlayerId(), FMath::RoundToInt32(Player->GetScore())});
+		State->ForceNetUpdate();
+		UE_LOG(LogMultiplayerBase, Log, TEXT("Player %d left during a round, score %d"), Player->GetPlayerId(),
+			FMath::RoundToInt32(Player->GetScore()));
+	}
+
+	Super::Logout(Exiting);
+}
+
 void AMultiplayerBaseGameMode::AdvanceRound(float DeltaSeconds, int32 Players)
 {
 	const bool bChanged = Round.Advance(DeltaSeconds, Players);
@@ -102,6 +117,11 @@ void AMultiplayerBaseGameMode::AdvanceRound(float DeltaSeconds, int32 Players)
 		State->SecondsLeft = Round.WholeSecondsLeft();
 		if (bChanged)
 		{
+			// Who left is shown until the results have been seen.
+			if (Round.Phase != ERoundPhase::Results)
+			{
+				State->Departed.Reset();
+			}
 			// Named once, from who is still in when play ends (FR-8).
 			State->WinnerIds = Round.Phase == ERoundPhase::Results ? FScoreRules::Winners(State->ScoreEntries())
 																   : TArray<int32>();

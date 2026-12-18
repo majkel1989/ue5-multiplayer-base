@@ -113,7 +113,7 @@ FString FJoinRules::FailureMessage(
 		return FString::Printf(
 			TEXT("No answer from %s. Check the address and that the host is running."), *Address);
 	}
-	return TEXT("Lost the connection to the host.");
+	return TEXT("The session ended: lost the connection to the host.");
 }
 
 FString FJoinRules::HostLine(const TArray<FString>& Addresses, int32 Port)

@@ -2,6 +2,7 @@
 #include "Engine/TargetPoint.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "GameFramework/WorldSettings.h"
 #include "Misc/AutomationTest.h"
@@ -137,8 +138,10 @@ bool FPickupSpotsTest::RunTest(const FString& Parameters)
 	GameMode->StartPlay();
 	GameMode->AdvanceRound(0.0f, FRoundRules::MinPlayers);
 
-	const auto OnMarkedSpots = [&Marked](const TArray<FVector>& Locations) {
-		return !Locations.ContainsByPredicate([&Marked](const FVector& Location) { return !Marked.Contains(Location); });
+	const auto OnMarkedSpots = [&Marked](const TArray<FVector>& Locations)
+	{
+		return !Locations.ContainsByPredicate([&Marked](const FVector& Location)
+			{ return !Marked.Contains(Location); });
 	};
 	TestEqual(TEXT("five pickups on six spots"), Playing.PickupLocations().Num(), 5);
 	TestTrue(TEXT("on marked spots"), OnMarkedSpots(Playing.PickupLocations()));
@@ -251,6 +254,59 @@ bool FRoundWinnerTest::RunTest(const FString& Parameters)
 
 	GameMode->AdvanceRound(FRoundRules::ResultsSeconds, 2);
 	TestTrue(TEXT("a new round has no winner yet"), State->WinnerIds.IsEmpty());
+	return true;
+}
+
+// FR-9.a: who leaves during a round stays on the scoreboard until the next one.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRoundLeaverTest, "MultiplayerBase.Round.LeaverStaysOnTheScoreboard",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FRoundLeaverTest::RunTest(const FString& Parameters)
+{
+	const FPlayingWorld Playing;
+	AMultiplayerBaseGameMode* GameMode = Playing.World->SpawnActor<AMultiplayerBaseGameMode>();
+	const AMultiplayerBaseGameState* State = Playing.World->GetGameState<AMultiplayerBaseGameState>();
+	if (!TestNotNull(TEXT("the round is published"), State))
+	{
+		return false;
+	}
+	const auto Join = [&Playing](int32 Id)
+	{
+		APlayerController* Controller = Playing.World->SpawnActor<APlayerController>();
+		// The engine gives a new controller its player state.
+		Controller->PlayerState->SetPlayerId(Id);
+		return Controller;
+	};
+	const auto Leave = [GameMode](APlayerController* Controller)
+	{
+		GameMode->Logout(Controller);
+		Controller->PlayerState->Destroy();
+	};
+	Join(1);
+	APlayerController* Second = Join(2);
+
+	Leave(Join(3));
+	TestTrue(TEXT("leaving before a round leaves no line"), State->Departed.IsEmpty());
+
+	GameMode->AdvanceRound(0.0f, 2);
+	Second->PlayerState->SetScore(3.0f);
+	GameMode->Logout(Second);
+	TestEqual(TEXT("listed once while still being removed"), State->ScoreEntries().Num(), 2);
+	Second->PlayerState->Destroy();
+
+	const auto SecondLine = [State]()
+	{
+		const TArray<FString> Lines = FScoreRules::Lines(State->ScoreEntries());
+		return Lines.Num() == 2 ? Lines[1] : FString();
+	};
+	TestEqual(TEXT("shown as left"), SecondLine(), FString(TEXT("Player 2: 3 (left)")));
+
+	GameMode->AdvanceRound(FRoundRules::PlayingSeconds, 1);
+	TestTrue(TEXT("cannot win"), State->WinnerIds == TArray<int32>{1});
+	TestEqual(TEXT("still listed on the results"), SecondLine(), FString(TEXT("Player 2: 3 (left)")));
+
+	GameMode->AdvanceRound(FRoundRules::ResultsSeconds, 1);
+	TestTrue(TEXT("gone when the game waits again"), State->Departed.IsEmpty());
 	return true;
 }
 

@@ -30,7 +30,7 @@ To open the editor, double-click `MultiplayerBase.uproject` after a build.
 
 ## Host and join
 
-The game opens on a start screen. **Host** loads the grey map (`Content/Maps/Arena`) and shows, at the bottom left, the address and port for the others. They type it on their start screen and press **Join** (or Enter). A computer with several network adapters lists several addresses: give the one on the network you share. To leave, close the window.
+The game opens on a start screen. **Host** loads the grey map (`Content/Maps/Arena`) and shows, at the bottom left, the address and port for the others. They type it on their start screen and press **Join** (or Enter). A computer with several network adapters lists several addresses: give the one on the network you share. To leave, close the window. Four can play at once. Someone who leaves during a round stays on the scoreboard as `(left)` until the next one; when the host leaves, everyone returns to the start screen.
 
 Windows Firewall on the host must allow the game (from this project, `UnrealEditor.exe`) on UDP port 7777. If another program holds that port, the host takes the next one and shows it.
 

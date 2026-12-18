@@ -1,6 +1,7 @@
 #include "GameFramework/GameSession.h"
 #include "GameMapsSettings.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Rules/JoinRules.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -40,7 +41,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FJoinMessageTest, "MultiplayerBase.Join.Message
 bool FJoinMessageTest::RunTest(const FString& Parameters)
 {
 	const FString Address = TEXT("10.0.0.5:7777");
-	const auto Message = [&Address](ENetworkFailure::Type Type, const TCHAR* Error, bool bJoining) {
+	const auto Message = [&Address](ENetworkFailure::Type Type, const TCHAR* Error, bool bJoining)
+	{
 		return FJoinRules::FailureMessage(Type, Error, bJoining, Address);
 	};
 
@@ -55,7 +57,7 @@ bool FJoinMessageTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("timeout"), Message(ENetworkFailure::ConnectionTimeout, TEXT("any"), true), NoAnswer);
 	TestEqual(TEXT("unreachable"), Message(ENetworkFailure::PendingConnectionFailure, TEXT("any"), true), NoAnswer);
 	TestEqual(TEXT("after joining"), Message(ENetworkFailure::ConnectionLost, TEXT("any"), false),
-		FString(TEXT("Lost the connection to the host.")));
+		FString(TEXT("The session ended: lost the connection to the host.")));
 
 	FJoinStatus Status;
 	Status.Joining(Address);
@@ -91,6 +93,12 @@ bool FJoinSettingsTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("with the start screen's rules"), UGameMapsSettings::GetGameModeForMapName(TEXT("Entry")),
 		FString(TEXT("/Script/MultiplayerBase.MultiplayerBaseMenuGameMode")));
 	TestEqual(TEXT("four players"), GetDefault<AGameSession>()->MaxPlayers, 4);
+	// FR-3.a: a fifth cannot get in by asking to watch.
+	TestEqual(TEXT("no spectators"), GetDefault<AGameSession>()->MaxSpectators, 0);
+	// FR-9.a, FR-9.c: a game that stops answering is given up on soon.
+	float Timeout = 0.0f;
+	GConfig->GetFloat(TEXT("/Script/OnlineSubsystemUtils.IpNetDriver"), TEXT("ConnectionTimeout"), Timeout, GEngineIni);
+	TestEqual(TEXT("seconds without an answer"), Timeout, 15.0f);
 	return true;
 }
 

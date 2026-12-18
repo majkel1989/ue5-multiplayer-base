@@ -8,10 +8,16 @@ TArray<FScoreRules::FEntry> AMultiplayerBaseGameState::ScoreEntries(const APlaye
 	TArray<FScoreRules::FEntry> Entries;
 	for (const APlayerState* Player : PlayerArray)
 	{
-		if (Player)
+		// Who has just left can still be in the engine's list for a moment.
+		if (Player && !Departed.ContainsByPredicate([Player](const FDepartedPlayer& Gone)
+						  { return Gone.PlayerId == Player->GetPlayerId(); }))
 		{
 			Entries.Add({Player->GetPlayerId(), FMath::RoundToInt32(Player->GetScore()), Player == Viewer});
 		}
+	}
+	for (const FDepartedPlayer& Gone : Departed)
+	{
+		Entries.Add({Gone.PlayerId, Gone.Score, false, true});
 	}
 	return Entries;
 }
@@ -23,4 +29,5 @@ void AMultiplayerBaseGameState::GetLifetimeReplicatedProps(TArray<FLifetimePrope
 	DOREPLIFETIME(AMultiplayerBaseGameState, Phase);
 	DOREPLIFETIME(AMultiplayerBaseGameState, SecondsLeft);
 	DOREPLIFETIME(AMultiplayerBaseGameState, WinnerIds);
+	DOREPLIFETIME(AMultiplayerBaseGameState, Departed);
 }

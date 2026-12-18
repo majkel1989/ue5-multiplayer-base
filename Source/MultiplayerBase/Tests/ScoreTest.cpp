@@ -47,4 +47,26 @@ bool FScoreDepartedTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// FR-9.a: a player who left stays listed as gone, keeps the others' numbers, and cannot win.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FScoreLeftTest, "MultiplayerBase.Score.PlayerWhoLeft",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FScoreLeftTest::RunTest(const FString& Parameters)
+{
+	const TArray<FScoreRules::FEntry> Entries = {{3, 1}, {1, 2, true}, {2, 9, false, true}};
+	const TArray<FString> Lines = FScoreRules::Lines(Entries);
+	if (!TestEqual(TEXT("one line each"), Lines.Num(), 3))
+	{
+		return false;
+	}
+	TestEqual(TEXT("the leaver"), Lines[1], FString(TEXT("Player 2: 9 (left)")));
+	TestEqual(TEXT("the next keeps the number"), Lines[2], FString(TEXT("Player 3: 1")));
+	TestTrue(TEXT("the leaver cannot win"), FScoreRules::Winners(Entries) == TArray<int32>{1});
+	TestEqual(TEXT("a winner who then left"), FScoreRules::Result({2}, Entries),
+		FString(TEXT("Winner: a player who left")));
+	TestEqual(TEXT("numbers count the leaver"), FScoreRules::Result({3}, Entries),
+		FString(TEXT("Winner: Player 3, 1 point")));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

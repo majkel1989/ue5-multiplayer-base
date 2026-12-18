@@ -23,6 +23,9 @@ public:
 
 	virtual void Tick(float DeltaSeconds) override;
 
+	/** Keeps the score of whoever leaves while a round is on (FR-9.a). */
+	virtual void Logout(AController* Exiting) override;
+
 	/** Places one pickup on a free spot and listens for who touches it. Null when no spot is free. */
 	AMultiplayerBasePickup* SpawnPickup();
 
