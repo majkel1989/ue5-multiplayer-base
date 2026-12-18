@@ -10,5 +10,11 @@ public class MultiplayerBase : ModuleRules
 		PrivateIncludePaths.Add(ModuleDirectory);
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
+
+		// The two-player network test runs inside the editor, on the engine's test helpers.
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.AddRange(new string[] { "CQTest", "NetCore", "UnrealEd" });
+		}
 	}
 }

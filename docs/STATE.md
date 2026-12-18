@@ -9,9 +9,9 @@
 - **Lifecycle phase:** 6 Build and verify (phases 1 to 4 approved 2026-12-18; phase 5 is covered by the first task)
 - **Stage:** build
 - **Phase:** n/a (Lite)
-- **Current task:** none; T-1 to T-4 done, 4 of 15 (T-13 to T-15 added at the T-4 playtest)
+- **Current task:** none; T-1 to T-5 done, 5 of 15 (T-13 to T-15 added at the T-4 playtest)
 - **Last release:** none yet
-- **Next action:** `/blueprint build` for T-5 — two-client network test (deep tier), in a fresh session
+- **Next action:** `/blueprint build` for T-6 — rounds and timer (standard tier), in a fresh session
 
 ## Blueprint
 
@@ -31,6 +31,7 @@ Other documents: the owner's idea brief `docs/idea-brief.md` (input for every pl
 
 ## Recent
 
+- 2026-12-18 — T-5 done: a host-and-client network test runs unattended from the test script and fails when the award is moved to the client (build and 10 tests pass); A-3 confirmed
 - 2026-12-18 — T-4 done: prototype playtest answers recorded (owner-reported); Q-1 answered (third-person, wheel zoom, first-person key), A-5 confirmed; FR-10 gains running speed 7 m/s; FR-11 camera and FR-12 boost and high pickups added as T-13 to T-15, before the final playtest; gamepad later
 
 - 2026-12-18 — T-3 done: a pickup gives a point on the host and both screens agree (owner-reported)

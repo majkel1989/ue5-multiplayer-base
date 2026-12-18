@@ -120,7 +120,7 @@ Requirements after the prototype playtest may change: that is what the prototype
 
 - **A-1** The installed 5.9.0 builds a C++ project with the installed Visual Studio. Validated in T-1 by building an empty project. If wrong: install the toolset Epic lists, or fall back to 5.8 under D-2. State: confirmed 2026-12-18 (Visual Studio 2022, toolset 14.44)
 - **A-2** An installed (launcher) engine build can host a listen server that others join by address; only a dedicated server needs a source build. Common knowledge, not confirmed on an Epic page. Validated in T-2. State: confirmed 2026-12-18 (two separate `-game` processes of the installed 5.9.0 on one machine, joined by address; a packaged build and separate machines are still A-7)
-- **A-3** The engine's test tooling can start a server and a client and run a test against them unattended from the command line (Epic documents an editor-only network test fixture in its CQTest framework; headless use is unverified). Validated in T-5. If wrong: a script starts two game instances and checks their logs, or the check becomes a written manual step at each scoring change. State: open
+- **A-3** The engine's test tooling can start a server and a client and run a test against them unattended from the command line (Epic documents an editor-only network test fixture in its CQTest framework; headless use is unverified). Validated in T-5. If wrong: a script starts two game instances and checks their logs, or the check becomes a written manual step at each scoring change. State: confirmed 2026-12-18 (the CQTest network helper, `FPIENetworkComponent`, runs a listen-server host and a client in one editor process under `./scripts/test.ps1`, without a window; no fallback needed)
 - **A-4** The owner does the editor-only steps (map, pressing Play, playtests) from written instructions. Validated in T-2. If wrong: more is built from code. State: confirmed 2026-12-18 (the owner made the map from `docs/owner-guide.md`)
 - **A-5** Windows PC with keyboard and mouse is enough for everyone who will play. Validated at T-4 by asking the playtesters. State: confirmed 2026-12-18 (owner: "should be"; gamepad later)
 - **A-6** A player who joins mid-round is let in at zero points. Validated at the final playtest. If unwanted: late joiners wait for the next round. State: open
@@ -191,13 +191,18 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - independent check: not required
 
 ### T-5 — Two-client network test
-- Status: todo
+- Status: done
 - Why: FR-5, G-2; settles A-3
 - Do: an automated test that starts a server and a client, lets a pickup be awarded, and asserts that the score changes only through the server and reaches the client; if the unattended route does not work, take the fallback named in A-3 and record it
 - Done when: FR-5.c is covered by a test that fails when the award is moved to the client; the test runs from the test script
 - Verify: test script; break the rule on purpose once and see the test fail
 - Size: M · Model: deep
-- Evidence: —
+- Evidence (2026-12-18):
+  - FR-5.c covered by a test that fails when the award is moved to the client, verified: `MultiplayerBase.Network.OnlyTheHostGivesPoints` (`Tests/NetworkTest.cpp`) starts a host and one joined client with the real game mode; the client touches its own copy of the pickup and writes itself a score, the host's score and pickup stay as they were, then the host's touch gives one point that reaches the client and replaces what the client wrote. With the award moved into the client's copy of the pickup, `./scripts/test.ps1 -Filter MultiplayerBase.Network` failed (`Expected 0 to equal 1`, at the client's touch, exit 1); the pickup code was then restored (`git status` shows it unchanged)
+  - runs from the test script, verified: `./scripts/test.ps1` unattended, 10 passed, 0 failed, exit 0; the log shows the host listening on port 17777, the client joining through it and one award by the host
+  - build verified: `./scripts/build.ps1` succeeded (editor target only; the test is compiled only in editor builds, a packaged build is T-12)
+  - note: the host plays too (D-4), so the test has two players, the host and one client, not two clients beside a server; it runs on an empty map the test helper creates, not on Arena
+  - independent check: not required
 
 ### T-6 — Rounds and timer
 - Status: todo
