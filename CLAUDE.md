@@ -18,3 +18,4 @@ This project is managed with Blueprint: read `docs/STATE.md` first. The plan, de
 - Epic coding standard; format with `.clang-format`.
 - Tests are named `MultiplayerBase.<Area>.<Case>` and name the requirement they cover, such as `FR-5.b`.
 - No user-specific paths in files. The editor may add sections to `Config/*.ini`: review them and never commit a generated token.
+- Before writing or changing Unreal C++, load the matching ue-* skill: replication and RPCs → ue-networking-replication, tests → ue-testing-debugging, movement → ue-character-movement, Build.cs and includes → ue-module-build-system, UI → ue-ui-umg-slate.
