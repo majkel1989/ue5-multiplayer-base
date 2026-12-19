@@ -2,14 +2,14 @@
 
 - **Project:** UE5 multiplayer base — a 2 to 4 player host-and-join pickup game in Unreal Engine 5.9 and C++, as a base for later games
 - **Track:** Lite · Blueprint method 1
-- **Updated:** 2026-12-18
+- **Updated:** 2026-12-19
 
 ## Now
 
 - **Lifecycle phase:** 6 Build and verify (phases 1 to 4 approved 2026-12-18; phase 5 is covered by the first task)
 - **Stage:** build
 - **Phase:** n/a (Lite)
-- **Current task:** T-12 (in progress, waiting on the owner's playtest); T-1 to T-11 and T-13 to T-16 done, 15 of 16 (T-13 to T-15 added at the T-4 playtest, T-16 for play over Tailscale)
+- **Current task:** T-12 (in progress, waiting on the owner's playtest); T-1 to T-11 and T-13 to T-17 done, 16 of 17 (T-13 to T-15 added at the T-4 playtest, T-16 for play over Tailscale, T-17 for joining by computer name)
 - **Last release:** none yet
 - **Next action:** Owner: share the PC in Tailscale and try one join with a friend (`docs/owner-guide.md`, "Play over the internet"), then play the final playtest and report with `/blueprint build`
 
@@ -33,6 +33,7 @@ Other documents: the owner's idea brief `docs/idea-brief.md` (input for every pl
 
 ## Recent
 
+- 2026-12-19 — T-17 done: a computer name can be typed instead of the address (build and 47 tests pass; joined by name with separate processes on one PC)
 - 2026-12-18 — T-16 done: the host line shows the Tailscale address too (build and 47 tests pass; checked in a new package on one PC)
 - 2026-12-18 — Q-3 answered: friends outside the local network join through Tailscale (D-11); steps in the owner guide, not tried yet
 - 2026-12-18 — T-12 prepared: `./scripts/package.ps1` makes a game folder for others, tried here with a host, three joiners and a refused fifth; README finished (build and 47 tests pass); waiting on the owner's playtest

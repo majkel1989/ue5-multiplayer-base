@@ -138,7 +138,9 @@ Build, close the editor, then run `./scripts/play.ps1 -Role menu` twice. Alt+Tab
 - Both windows show **MultiplayerBase**, a **Host** button, an address box and a **Join** button.
 - In the first, press **Host**. The grey map loads, you can move, and the bottom left says `Others join at:` with one or more addresses.
 - In the second, type one of those addresses (`localhost` also works on the same machine) and press **Join**. It lands on the map and both scoreboards list two players.
-- Close the second and open it again. Type `hello` and press Join: the yellow line says it is not an address.
+- Close the second and open it again. Type `hello?` and press Join: the yellow line says it is not an address.
+- Type `hello` and press Join: it says `Looking for hello...`, and after a few seconds that it could not find that computer. The window keeps responding meanwhile.
+- Type the host's computer name (run `hostname` in PowerShell to see it) and press Join: it joins like an address does.
 - Type `127.0.0.1:7999` and press Join: after about 15 seconds it says nothing answered. This is also what a host that is not running looks like.
 - Run `./scripts/play.ps1 -Role menu -OtherVersion` and join the host: it says the host runs a different version.
 - A full session needs five windows: with four in, the fifth is told the session is full.

@@ -13,23 +13,35 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FJoinAddressTest, "MultiplayerBase.Join.Address
 
 bool FJoinAddressTest::RunTest(const FString& Parameters)
 {
-	const TPair<const TCHAR*, const TCHAR*> Good[] = {{TEXT("192.168.1.20"), TEXT("192.168.1.20:7777")},
-		{TEXT("  10.0.0.5:7778 "), TEXT("10.0.0.5:7778")}, {TEXT("my-pc.local"), TEXT("my-pc.local:7777")},
-		{TEXT("localhost"), TEXT("127.0.0.1:7777")}, {TEXT("LocalHost:8000"), TEXT("127.0.0.1:8000")}};
-	for (const TPair<const TCHAR*, const TCHAR*>& Case : Good)
+	struct FGood
 	{
-		FString Address;
-		TestTrue(Case.Key, FJoinRules::ParseAddress(Case.Key, Address));
-		TestEqual(Case.Key, Address, FString(Case.Value));
+		const TCHAR* Typed;
+		const TCHAR* Host;
+		int32 Port;
+		bool bIsName;
+	};
+	const FGood Good[] = {{TEXT("192.168.1.20"), TEXT("192.168.1.20"), 7777, false},
+		{TEXT("  10.0.0.5:7778 "), TEXT("10.0.0.5"), 7778, false},
+		{TEXT("localhost"), TEXT("127.0.0.1"), 7777, false}, {TEXT("LocalHost:8000"), TEXT("127.0.0.1"), 8000, false},
+		// Names are looked up before joining.
+		{TEXT("my-pc.local"), TEXT("my-pc.local"), 7777, true}, {TEXT("bob-pc"), TEXT("bob-pc"), 7777, true},
+		{TEXT("bob-pc:7778"), TEXT("bob-pc"), 7778, true}};
+	for (const FGood& Case : Good)
+	{
+		FJoinAddress Address;
+		TestTrue(Case.Typed, FJoinRules::ParseAddress(Case.Typed, Address));
+		TestEqual(Case.Typed, Address.Host, FString(Case.Host));
+		TestEqual(Case.Typed, Address.Port, Case.Port);
+		TestEqual(Case.Typed, Address.bIsName, Case.bIsName);
 	}
 
 	const TCHAR* Bad[] = {TEXT(""), TEXT("   "), TEXT("300.1.1.1"), TEXT("1.2.3"), TEXT("1.2.3.4.5"),
 		TEXT("1.2.3.4:"), TEXT("1.2.3.4:0"), TEXT("1.2.3.4:70000"), TEXT("1.2.3.4:abc"), TEXT("1.2.3.4:7777:1"),
 		TEXT("1.2.3.4?listen"), TEXT("1.2.3.4/Game/Maps/Arena"), TEXT("/Game/Maps/Arena"), TEXT("two words.net"),
-		TEXT("mypc"), TEXT("a..b"), TEXT("-a.b"), TEXT("Arena.umap")};
+		TEXT("12345"), TEXT("a..b"), TEXT("-a.b"), TEXT("bob-pc:0"), TEXT("bob-pc?SpectatorOnly=1"), TEXT("//bob-pc")};
 	for (const TCHAR* Typed : Bad)
 	{
-		FString Address;
+		FJoinAddress Address;
 		TestFalse(FString::Printf(TEXT("refuses '%s'"), Typed), FJoinRules::ParseAddress(Typed, Address));
 	}
 	return true;
@@ -72,6 +84,11 @@ bool FJoinMessageTest::RunTest(const FString& Parameters)
 	Status.Refused();
 	TestEqual(TEXT("bad address"), Status.Text,
 		FString(TEXT("That is not an address. Type something like 192.168.1.20 or 192.168.1.20:7777.")));
+	Status.LookingFor(TEXT("bob-pc"));
+	TestEqual(TEXT("looking up a name"), Status.Text, FString(TEXT("Looking for bob-pc...")));
+	Status.NotFound(TEXT("bob-pc"));
+	TestEqual(TEXT("unknown name"), Status.Text,
+		FString(TEXT("Could not find a computer called bob-pc. Try the host's IP address, such as 192.168.1.20.")));
 	Status.Clear();
 	TestTrue(TEXT("cleared"), Status.Text.IsEmpty());
 

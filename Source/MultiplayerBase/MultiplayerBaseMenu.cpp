@@ -43,7 +43,7 @@ void AMultiplayerBaseMenuHUD::BeginPlay()
 
 	SAssignNew(AddressBox, SEditableTextBox)
 		.Text(FText::FromString(Game->GetTypedAddress()))
-		.HintText(FText::FromString(TEXT("Host's address, such as 192.168.1.20")))
+		.HintText(FText::FromString(TEXT("Host's address or computer name, such as 192.168.1.20")))
 		.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
 		.OnTextCommitted_Lambda([Join](const FText&, ETextCommit::Type How) {
 			if (How == ETextCommit::OnEnter)

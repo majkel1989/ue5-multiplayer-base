@@ -18,12 +18,11 @@ namespace
 		return true;
 	}
 
-	bool IsHost(const FString& Host)
+	bool IsHost(const FString& Host, bool& bOutIsName)
 	{
 		TArray<FString> Labels;
 		Host.ParseIntoArray(Labels, TEXT("."), false);
-		// A bare word would be read as a map or a protocol, and "x.umap" as a map file.
-		if (Labels.Num() < 2 || Host.Len() > 253 || Labels.Last() == TEXT("umap"))
+		if (Labels.IsEmpty() || Host.Len() > 253)
 		{
 			return false;
 		}
@@ -45,7 +44,8 @@ namespace
 			bAllNumbers &= IsDigits(Label, Label.Len());
 		}
 
-		if (!bAllNumbers)
+		bOutIsName = !bAllNumbers;
+		if (bOutIsName)
 		{
 			return true;
 		}
@@ -65,7 +65,7 @@ namespace
 	}
 } // namespace
 
-bool FJoinRules::ParseAddress(const FString& Typed, FString& OutAddress)
+bool FJoinRules::ParseAddress(const FString& Typed, FJoinAddress& OutAddress)
 {
 	FString Host = Typed.TrimStartAndEnd();
 	int32 Port = DefaultPort;
@@ -87,11 +87,12 @@ bool FJoinRules::ParseAddress(const FString& Typed, FString& OutAddress)
 	{
 		Host = TEXT("127.0.0.1");
 	}
-	if (Port < 1 || Port > 65535 || !IsHost(Host))
+	bool bIsName = false;
+	if (Port < 1 || Port > 65535 || !IsHost(Host, bIsName))
 	{
 		return false;
 	}
-	OutAddress = FString::Printf(TEXT("%s:%d"), *Host, Port);
+	OutAddress = {Host, Port, bIsName};
 	return true;
 }
 
@@ -132,6 +133,18 @@ FString FJoinRules::HostLine(const TArray<FString>& Addresses, int32 Port)
 		return FString::Printf(TEXT("No network address found. Port: %d"), Port);
 	}
 	return TEXT("Others join at: ") + FString::Join(WithPort, TEXT(" or "));
+}
+
+void FJoinStatus::LookingFor(const FString& Name)
+{
+	Text = FString::Printf(TEXT("Looking for %s..."), *Name);
+	bFailed = false;
+}
+
+void FJoinStatus::NotFound(const FString& Name)
+{
+	Failed(FString::Printf(
+		TEXT("Could not find a computer called %s. Try the host's IP address, such as 192.168.1.20."), *Name));
 }
 
 void FJoinStatus::Joining(const FString& Address)

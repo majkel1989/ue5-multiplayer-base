@@ -3,6 +3,20 @@
 #include "CoreMinimal.h"
 #include "Engine/EngineBaseTypes.h"
 
+/** A typed address that may be tried. */
+struct FJoinAddress
+{
+	/** An IPv4 address or a computer name. */
+	FString Host;
+	int32 Port = 0;
+
+	/**
+	 * Host has to be looked up first. The engine must never get a name to travel to: it reads a bare word
+	 * as a map, or as a protocol when a port follows.
+	 */
+	bool bIsName = false;
+};
+
 /** What the start screen decides without a world: typed addresses and what to say when joining fails. */
 struct FJoinRules
 {
@@ -10,11 +24,10 @@ struct FJoinRules
 	static constexpr int32 DefaultPort = 7777;
 
 	/**
-	 * Takes an IPv4 address or a dotted host name, with an optional port. OutAddress always carries the port:
-	 * the engine would read a bare word as a map. Anything else is refused, so that nothing typed can add
-	 * travel options.
+	 * Takes an IPv4 address or a computer name, with an optional port. Anything else is refused, so that
+	 * nothing typed can add travel options.
 	 */
-	static bool ParseAddress(const FString& Typed, FString& OutAddress);
+	static bool ParseAddress(const FString& Typed, FJoinAddress& OutAddress);
 
 	/** Why joining or staying failed, in words for the player. bJoining is true until the host let us in. */
 	static FString FailureMessage(
@@ -28,6 +41,11 @@ struct FJoinRules
 struct FJoinStatus
 {
 	FString Text;
+
+	void LookingFor(const FString& Name);
+
+	/** Nothing on the network answers to the name. */
+	void NotFound(const FString& Name);
 
 	void Joining(const FString& Address);
 

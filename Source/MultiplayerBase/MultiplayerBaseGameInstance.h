@@ -21,7 +21,7 @@ public:
 	/** Loads the map and lets others join (FR-1). */
 	void Host();
 
-	/** Tries to join what was typed (FR-2). */
+	/** Tries to join what was typed (FR-2). A computer name is looked up first, without holding up the game. */
 	void Join(const FString& Typed);
 
 	const FString& GetStatus() const { return Status.Text; }
@@ -30,6 +30,9 @@ public:
 	const FString& GetTypedAddress() const { return TypedAddress; }
 
 private:
+	/** Name is what was typed instead of the IP address, or empty. */
+	void TravelTo(const FString& Ip, int32 Port, const FString& Name);
+
 	void HandleNetworkFailure(
 		UWorld* World, UNetDriver* NetDriver, ENetworkFailure::Type Type, const FString& Error);
 	void HandleTravelFailure(UWorld* World, ETravelFailure::Type Type, const FString& Error);
@@ -37,6 +40,9 @@ private:
 	FJoinStatus Status;
 	FString TypedAddress;
 
-	/** The address being joined; empty when the game was started with one on its command line. */
+	/** Goes up with every Host and Join, so that a lookup that answers late is ignored. */
+	uint32 Attempt = 0;
+
+	/** The address being joined, as told to the player; empty when the game was started with one on its command line. */
 	FString Address;
 };

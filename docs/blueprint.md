@@ -26,6 +26,7 @@ Requirements after the prototype playtest may change: that is what the prototype
 - Priority: Must · Goal: G-1
 - Done when: FR-2.a typing the host's address and choosing Join puts the player on the map and on the scoreboard · FR-2.b a wrong address, a host that is not running, a full session and a different game version each give a message that says which, and return to the start screen
 - Watch out for: an empty or malformed address; a join attempt that never answers must time out
+- Changed 2026-12-19: a computer name, such as `bob-pc`, may be typed instead of the address; a name nobody answers to says so (T-17)
 
 ### FR-3 — Four-player limit
 - Priority: Must · Goal: G-1
@@ -362,6 +363,21 @@ The first four tasks are the prototype. T-4 is a gate: nothing after it is built
   - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 47 passed, 0 failed
   - in a new package, verified without a screen: with Tailscale running the host logged both its Tailscale and its local address, and a second copy on the same PC joined through the Tailscale one
   - note: `HostAddresses.cpp` asks Windows for the adapters, because the engine's list has only Ethernet and Wi-Fi; other virtual adapters on a PC are listed too
+  - independent check: not required
+
+### T-17 — Join by computer name
+- Status: done
+- Why: FR-2 (added 2026-12-19 at the owner's request)
+- Do: look a typed computer name up in the background and join its IP address; say so when nobody answers to the name
+- Done when: a name joins, with and without a port; an unknown name gives a message and the game keeps running meanwhile; nothing typed can add travel options, with a test
+- Verify: build and test scripts; joins with separate game processes
+- Size: S · Model: standard
+- Evidence (2026-12-19):
+  - what may be typed and each message, verified: `MultiplayerBase.Join.Address` and `.Messages`
+  - build verified: `./scripts/build.ps1` succeeded; `./scripts/test.ps1` 47 passed, 0 failed
+  - with separate processes on one PC, without a screen, in a copy of the project with a trial command that calls `Join`: the PC's own name joined a host with and without a port; an unknown name gave its message after 2.7 s without a pause in the game; a second join during a lookup was not disturbed; a name with no host on the port gave the no-answer message after 15 s
+  - unverified: another PC's name, the start screen by eye, a new package
+  - note: a PC with several addresses is joined at the first one found, which was the Tailscale address here; names usually work only on one local network, or on a VPN that provides them
   - independent check: not required
 
 ### T-12 — Final playtest gate with a packaged build
