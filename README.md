@@ -28,6 +28,14 @@ If PowerShell refuses to run scripts, run one like this: `powershell -ExecutionP
 
 To open the editor, double-click `MultiplayerBase.uproject` after a build.
 
+To work on the code in Visual Studio, generate the solution, and again after adding, moving or deleting source files:
+
+```powershell
+./scripts/generate-project-files.ps1
+```
+
+In Visual Studio, choose **Development Editor** and **Win64**, then right-click **MultiplayerBase** under **Games** and choose **Build**. Do not use **Build Solution**: it also compiles the engine's own C# projects, and with an engine installed by the launcher that can fail with `'EditorApp' could not be found` and missing `UE5ProgramRules.dll` and `MarketplaceRules.dll`. Those errors are not from this project.
+
 ## Package it for others
 
 Close the editor and every game window, then:
